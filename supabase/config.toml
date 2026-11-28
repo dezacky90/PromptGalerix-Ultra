@@ -21,3 +21,6 @@ verify_jwt = true
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.stripe-confirm]
+verify_jwt = true

@@ -42,7 +42,7 @@ export async function createPlanCheckout(slug: string, opts: CheckoutOptions, ac
   if (!token) throw new Error('NOT_SIGNED_IN');
 
   const q = `tier_slug=${encodeURIComponent(slug)}${opts.tierName ? `&tier_name=${encodeURIComponent(opts.tierName)}` : ''}`;
-  const success_url = opts.returnTo === 'login' ? appUrl(`/login?paid=1&${q}`) : appUrl(`/membership?success=true&${q}`);
+  const success_url = opts.returnTo === 'login' ? appUrl(`/checkout-success?session_id={CHECKOUT_SESSION_ID}&${q}`) : appUrl(`/membership?success=true&${q}`);
   const cancel_url = opts.returnTo === 'login' ? appUrl(`/login?plan=${encodeURIComponent(slug)}&canceled=1`) : appUrl('/membership?canceled=true');
 
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
@@ -76,7 +76,12 @@ export async function checkoutWithCredentials(email: string, password: string, s
     if (paymentStatusError) throw new Error('PAYMENT_STATUS_FAILED');
 
     const url = await createPlanCheckout(slug, { returnTo: 'login' }, data.session?.access_token);
-    await checkoutAuth.auth.signOut();
+    if (!data.session) throw new Error('NOT_SIGNED_IN');
+    sessionStorage.setItem('pg_checkout_auth', JSON.stringify({
+      refresh_token: data.session.refresh_token,
+      access_token: data.session.access_token,
+      created_at: Date.now(),
+    }));
     window.location.href = url;
   } catch (e) {
     await checkoutAuth.auth.signOut();

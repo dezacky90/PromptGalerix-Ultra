@@ -1,6 +1,15 @@
 /* Translations. EN: Malay source -> English. MS: English source -> Malay. */
 
 export const EN: Record<string, string> = {
+  'Mengesahkan pembayaran...': 'Verifying payment...',
+  'Pembayaran disahkan': 'Payment verified',
+  'Pengesahan pembayaran': 'Payment confirmation',
+  'Kami sedang menyemak bayaran Stripe dan mengaktifkan akaun anda.': 'We are checking your Stripe payment and activating your account.',
+  'Akaun anda telah aktif. Membawa anda masuk secara automatik...': 'Your account is active. Signing you in automatically...',
+  'Semak semula': 'Check again',
+  'Bayaran boleh disahkan selepas anda log masuk semula.': 'Sign in again to verify your payment.',
+  'Pengesahan belum selesai. Cuba semak semula; jangan buat bayaran sekali lagi.': 'Confirmation is not complete yet. Check again; do not pay a second time.',
+  'Log masuk semula untuk menyemak akaun anda. Pautan ini sahaja tidak mengesahkan pembayaran.': 'Sign in again to check your account. This link alone does not verify payment.',
   // Navigation & common
   'Cari': 'Search',
   'Baru dilihat': 'Recently viewed',

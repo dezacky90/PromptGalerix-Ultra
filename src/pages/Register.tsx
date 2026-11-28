@@ -62,9 +62,9 @@ export function Register() {
     setLoading(true);
 
     try {
-      const { error } = await signUp(email.trim(), password, fullName.trim(), phone.trim());
+      const { error } = await signUp(email.trim(), password, fullName.trim(), phone.trim(), plan || undefined);
 
-      if (error) {
+      if (error && !(plan && error.code === 'user_already_exists')) {
         console.error('Registration error:', {
           message: error.message,
           status: error.status,
@@ -90,7 +90,7 @@ export function Register() {
             if (err?.message === 'EMAIL_NOT_CONFIRMED') {
               setError(tr('Akaun dicipta. Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.'));
             } else {
-              setError(tr('Akaun dicipta, tetapi pembayaran gagal dimulakan. Log masuk untuk cuba lagi.'));
+              setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
             }
             return;
           }

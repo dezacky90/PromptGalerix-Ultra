@@ -49,6 +49,16 @@ export function Login() {
     setError('');
     setLoading(true);
 
+    if (plan && !paymentReturn) {
+      try {
+        await checkoutWithCredentials(email, password, plan);
+      } catch {
+        setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
+        setLoading(false);
+      }
+      return;
+    }
+
     const { error } = await signIn(email, password);
 
     if (error) {

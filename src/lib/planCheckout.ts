@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { createClient } from '@supabase/supabase-js';
 
 /* Lets a visitor pick a paid plan on the sales page and pay straight away:
    choose plan → register (or log in) → Stripe checkout. New accounts are still
@@ -35,9 +36,10 @@ function appUrl(path: string) {
 type CheckoutOptions = { returnTo: 'membership' | 'login'; tierName?: string };
 
 /** Creates a Stripe Checkout session for a plan using the current session. Returns the Stripe URL. */
-export async function createPlanCheckout(slug: string, opts: CheckoutOptions): Promise<string> {
+export async function createPlanCheckout(slug: string, opts: CheckoutOptions, accessToken?: string): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('NOT_SIGNED_IN');
+  const token = accessToken || session?.access_token;
+  if (!token) throw new Error('NOT_SIGNED_IN');
 
   const q = `tier_slug=${encodeURIComponent(slug)}${opts.tierName ? `&tier_name=${encodeURIComponent(opts.tierName)}` : ''}`;
   const success_url = opts.returnTo === 'login' ? appUrl(`/login?paid=1&${q}`) : appUrl(`/membership?success=true&${q}`);
@@ -45,7 +47,7 @@ export async function createPlanCheckout(slug: string, opts: CheckoutOptions): P
 
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ tier_slug: slug, success_url, cancel_url }),
   });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
@@ -58,22 +60,26 @@ export async function createPlanCheckout(slug: string, opts: CheckoutOptions): P
  * sign in with the password just entered, create the checkout, sign out, go to Stripe.
  */
 export async function checkoutWithCredentials(email: string, password: string, slug: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const checkoutAuth = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  await supabase.auth.signOut();
+  const { data, error } = await checkoutAuth.auth.signInWithPassword({ email, password });
   if (error) {
     if (/confirm/i.test(error.message)) throw new Error('EMAIL_NOT_CONFIRMED');
     throw error;
   }
   try {
-    const { error: paymentStatusError } = await supabase.rpc('mark_user_payment_pending', {
+    const { error: paymentStatusError } = await checkoutAuth.rpc('mark_user_payment_pending', {
       p_tier_slug: slug,
     });
     if (paymentStatusError) throw new Error('PAYMENT_STATUS_FAILED');
 
-    const url = await createPlanCheckout(slug, { returnTo: 'login' });
-    await supabase.auth.signOut();
+    const url = await createPlanCheckout(slug, { returnTo: 'login' }, data.session?.access_token);
+    await checkoutAuth.auth.signOut();
     window.location.href = url;
   } catch (e) {
-    await supabase.auth.signOut();
+    await checkoutAuth.auth.signOut();
     throw e;
   }
 }

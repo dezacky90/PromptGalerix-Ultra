@@ -44,7 +44,7 @@ interface AuthContextType {
   tokenBalance: TokenBalance | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, fullName: string, phone?: string, selectedPlan?: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: any }>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<{ error: any }>;
@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setUser(session?.user ?? null);
+      setUser(null);
       if (session?.user) {
         fetchProfile(session.user.id);
         checkAdminSession();
@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       (async () => {
         setSession(session);
-        setUser(session?.user ?? null);
+        setUser(null);
         if (session?.user) {
           await fetchProfile(session.user.id);
           await checkAdminSession();
@@ -183,6 +183,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setProfile(profileResult.data);
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user.id === userId) {
+        setUser(profileResult.data.status === 'approved' ? currentSession.user : null);
+      }
 
       if (tierResult.data && tierResult.data.length > 0) {
         setUserTier(tierResult.data[0]);
@@ -292,7 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function signUp(email: string, password: string, fullName: string, phone?: string) {
+  async function signUp(email: string, password: string, fullName: string, phone?: string, selectedPlan?: string) {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -302,6 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: {
             full_name: fullName,
             phone_number: phone || '',
+            selected_plan: selectedPlan || 'free',
             ...(getPendingReferral() ? { referral_code: getPendingReferral() } : {}),
           },
         },
@@ -327,7 +332,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           friendlyMessage = 'Registration failed due to a server error. Please try again.';
         }
 
-        return { error: { ...error, message: friendlyMessage } };
+        return { error: { ...error, code: error.code, message: friendlyMessage } };
       }
 
       if (data?.user) {

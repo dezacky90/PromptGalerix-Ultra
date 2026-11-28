@@ -57,6 +57,7 @@ export const EN: Record<string, string> = {
   'Save digunakan': 'saves used',
   'Upload digunakan': 'uploads used',
   'Unlock semua prompt premium': 'Unlock all premium prompts',
+  'Naik taraf untuk lebih banyak ciri & manfaat': 'Upgrade for more features & benefits',
   'akses ke lebih banyak features': 'access to more features',
   'dengan Premium': 'with Premium',
   'Prompt disalin': 'Prompt copied',

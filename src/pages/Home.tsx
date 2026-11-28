@@ -474,7 +474,7 @@ export const Home = memo(function Home() {
                         <span className="text-sm font-bold text-white">{tr('Tawaran Khas')}</span>
                         <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-300 text-[9px] font-black rounded uppercase tracking-wide border border-amber-400/30">{tr('Terhad')}</span>
                       </div>
-                      <p className="text-[11px] text-gray-400 mt-0.5">{tr('Unlock semua prompt premium')}</p>
+                      <p className="text-[11px] text-gray-400 mt-0.5">{tr('Naik taraf untuk lebih banyak ciri & manfaat')}</p>
                     </div>
                   </div>
                 </div>
@@ -525,7 +525,7 @@ export const Home = memo(function Home() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2.5 mb-1">
-                    <span className="text-base font-bold text-white">{tr('Tawaran Khas Premium')}</span>
+                    <span className="text-base font-bold text-white">{tr('Tawaran Khas')}</span>
                     <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-[10px] font-black rounded-md uppercase tracking-wide border border-amber-400/30">{tr('Terhad')}</span>
                   </div>
                   <div className="flex items-center gap-4 text-sm">
@@ -535,7 +535,7 @@ export const Home = memo(function Home() {
                       <span className="px-2 py-0.5 bg-cyan-500/15 text-cyan-300 rounded text-xs font-bold border border-cyan-400/20">{trf('{n} Uploads', { n: userTier.upload_limit })}</span>
                     </div>
                     <span className="text-gray-500">|</span>
-                    <span className="text-gray-400 text-xs">{tr('Unlock')} <span className="text-white font-semibold">{tr('akses ke lebih banyak features')}</span> {tr('dengan Premium')}</span>
+                    <span className="text-gray-400 text-xs"><span className="text-white font-semibold">{tr('Naik taraf untuk lebih banyak ciri & manfaat')}</span></span>
                   </div>
                 </div>
 

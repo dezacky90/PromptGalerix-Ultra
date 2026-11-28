@@ -8,6 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { tr } from '../lib/i18n';
 import { SelectedPlanBanner } from '../components/SelectedPlanBanner';
 import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials } from '../lib/planCheckout';
+import { supabase } from '../lib/supabase';
 export function Register() {
   const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -79,6 +80,16 @@ export function Register() {
         if (referralCode) claimPendingReferral();
 
         if (plan) {
+          const { error: paymentStatusError } = await supabase.rpc('mark_user_payment_pending', {
+            p_tier_slug: plan,
+          });
+
+          if (paymentStatusError) {
+            setLoading(false);
+            setError(tr('Gagal menyediakan akaun untuk pembayaran. Sila cuba lagi.'));
+            return;
+          }
+
           // Paid plan chosen: go straight to Stripe checkout
           setPaying(true);
           try {

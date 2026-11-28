@@ -17,14 +17,15 @@ export function Login() {
   const [searchParams] = useSearchParams();
   const [plan, setPlan] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const [paymentReturn, setPaymentReturn] = useState(false);
 
   useEffect(() => {
     const qp = searchParams.get('plan');
     if (qp && qp !== 'free') setPendingPlan(qp);
     if (searchParams.get('paid') === '1') {
-      clearPendingPlan();
+      setPaymentReturn(true);
       setPlan(null);
-      setNotice({ tone: 'ok', text: tr('Bayaran berjaya! Log masuk untuk mula guna pakej anda.') });
+      setNotice({ tone: 'ok', text: tr('Bayaran diterima. Akaun anda akan boleh log masuk selepas pembayaran disahkan.') });
       return;
     }
     setPlan(qp && qp !== 'free' ? qp : getPendingPlan());
@@ -52,14 +53,22 @@ export function Login() {
 
     if (error) {
       // New accounts wait for approval, but may still pay for the plan they chose.
-      if (plan && /pending approval/i.test(error.message || '')) {
-        try {
-          await checkoutWithCredentials(email, password, plan);
-          return;
-        } catch {
-          setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
+      if (/pending approval/i.test(error.message || '')) {
+        if (paymentReturn) {
+          setError(tr('Pembayaran sedang disahkan. Sila cuba log masuk semula selepas pengesahan selesai.'));
           setLoading(false);
           return;
+        }
+
+        if (plan) {
+          try {
+            await checkoutWithCredentials(email, password, plan);
+            return;
+          } catch {
+            setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
+            setLoading(false);
+            return;
+          }
         }
       }
       setError(error.message);

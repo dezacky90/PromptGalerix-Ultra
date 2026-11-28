@@ -1420,16 +1420,16 @@ export function UserManagement() {
       if (error) throw error;
 
       if (data?.success) {
-        showNotification(`User ${selectedUser.email} deleted successfully`, 'success');
+        showNotification('Pengguna berjaya dipadam', 'success');
         await loadUsers();
         setDeleteModalOpen(false);
         setSelectedUser(null);
       } else {
-        throw new Error(data?.message || 'Failed to delete user');
+        throw new Error('Gagal memadam pengguna');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error deleting user:', error);
-      showNotification(error.message || 'Failed to delete user', 'error');
+      showNotification('Gagal memadam pengguna. Sila cuba lagi.', 'error');
     }
     setIsDeleting(false);
   }

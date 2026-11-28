@@ -1005,30 +1005,43 @@ export function UserManagement() {
     const startTime = performance.now();
 
     try {
-      const PAGE_SIZE = 1000;
-      let allUsers: any[] = [];
-      let from = 0;
-      let hasMore = true;
-
-      while (hasMore) {
-        const { data: batch, error: batchError } = await supabase
-          .from('admin_user_profiles_with_membership')
+      const [profilesResult, subscriptionsResult, tiersResult] = await Promise.all([
+        supabase
+          .from('user_profiles')
           .select('*')
-          .order('created_at', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('user_subscriptions')
+          .select('user_id, tier_id, status, subscription_starts_at, subscription_ends_at, auto_renew'),
+        supabase
+          .from('membership_tiers')
+          .select('id, name, slug'),
+      ]);
 
-        if (batchError) throw batchError;
+      if (profilesResult.error) throw profilesResult.error;
+      if (subscriptionsResult.error) throw subscriptionsResult.error;
+      if (tiersResult.error) throw tiersResult.error;
 
-        if (batch && batch.length > 0) {
-          allUsers = allUsers.concat(batch);
-          from += PAGE_SIZE;
-          hasMore = batch.length === PAGE_SIZE;
-        } else {
-          hasMore = false;
+      const tiersById = new Map((tiersResult.data ?? []).map((tier) => [tier.id, tier]));
+      const subscriptionsByUser = new Map<string, typeof subscriptionsResult.data[number]>();
+
+      for (const subscription of subscriptionsResult.data ?? []) {
+        const current = subscriptionsByUser.get(subscription.user_id);
+        if (!current || (subscription.status === 'active' && current.status !== 'active')) {
+          subscriptionsByUser.set(subscription.user_id, subscription);
         }
       }
 
-      const usersData = allUsers;
+      const usersData: User[] = (profilesResult.data ?? []).map((profile) => {
+        const subscription = subscriptionsByUser.get(profile.id);
+        const tier = subscription ? tiersById.get(subscription.tier_id) : null;
+
+        return {
+          ...profile,
+          membership_tier: tier?.name ?? 'Free',
+          tier_slug: tier?.slug ?? 'free',
+        };
+      });
 
       const endTime = performance.now();
       const loadTime = (endTime - startTime) / 1000;

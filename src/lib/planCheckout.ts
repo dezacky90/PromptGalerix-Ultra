@@ -64,6 +64,11 @@ export async function checkoutWithCredentials(email: string, password: string, s
     throw error;
   }
   try {
+    const { error: paymentStatusError } = await supabase.rpc('mark_user_payment_pending', {
+      p_tier_slug: slug,
+    });
+    if (paymentStatusError) throw new Error('PAYMENT_STATUS_FAILED');
+
     const url = await createPlanCheckout(slug, { returnTo: 'login' });
     await supabase.auth.signOut();
     window.location.href = url;

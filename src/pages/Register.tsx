@@ -8,7 +8,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { tr } from '../lib/i18n';
 import { SelectedPlanBanner } from '../components/SelectedPlanBanner';
 import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials } from '../lib/planCheckout';
-import { supabase } from '../lib/supabase';
 export function Register() {
   const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -80,16 +79,6 @@ export function Register() {
         if (referralCode) claimPendingReferral();
 
         if (plan) {
-          const { error: paymentStatusError } = await supabase.rpc('mark_user_payment_pending', {
-            p_tier_slug: plan,
-          });
-
-          if (paymentStatusError) {
-            setLoading(false);
-            setError(tr('Gagal menyediakan akaun untuk pembayaran. Sila cuba lagi.'));
-            return;
-          }
-
           // Paid plan chosen: go straight to Stripe checkout
           setPaying(true);
           try {
@@ -208,6 +197,9 @@ export function Register() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-gray-500">
+            {tr('Mesti sekurang-kurangnya 6 aksara. Tidak perlu huruf besar, nombor atau simbol khas.')}
+          </p>
         </div>
 
         <button

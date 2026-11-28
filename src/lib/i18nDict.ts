@@ -519,6 +519,7 @@ export const EN: Record<string, string> = {
   'Tonton video': 'Watch video',
   'Tentang pelajaran ini': 'About this lesson',
   'Sekurang-kurangnya 6 aksara': 'At least 6 characters',
+  'Mesti sekurang-kurangnya 6 aksara. Tidak perlu huruf besar, nombor atau simbol khas.': 'Must be at least 6 characters. No uppercase letters, numbers, or special symbols required.',
   'nama@email.com': 'you@email.com',
   'Pakej dipilih': 'Selected plan',
   'Buang pakej': 'Remove plan',

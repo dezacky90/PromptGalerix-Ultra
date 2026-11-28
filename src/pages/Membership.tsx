@@ -175,27 +175,24 @@ export default function Membership() {
 
     if (success === 'true') {
       setSearchParams({});
-
-      if (tierSlug && tierName) {
-        setPurchasedTier({
-          tier_name: tierName,
-          tier_slug: tierSlug,
-          status: 'active',
-        });
-      }
+      setShowUpgradeSuccess(false);
+      setPurchasedTier(null);
 
       let attempts = 0;
       const pollInterval = setInterval(async () => {
         attempts++;
-        await loadMembershipData();
-        if (attempts >= 5) {
+        const subscription = await loadMembershipData();
+        const paymentConfirmed = subscription && (subscription.status === 'active' || subscription.status === 'trialing');
+        const correctTier = !tierSlug || subscription?.tier_slug === tierSlug;
+
+        if (paymentConfirmed && correctTier) {
+          clearInterval(pollInterval);
+          setPurchasedTier(subscription);
+          setShowUpgradeSuccess(true);
+        } else if (attempts >= 15) {
           clearInterval(pollInterval);
         }
       }, 2000);
-
-      setTimeout(() => {
-        setShowUpgradeSuccess(true);
-      }, 1500);
 
       return () => clearInterval(pollInterval);
     } else if (canceled === 'true') {
@@ -282,13 +279,13 @@ export default function Membership() {
     }
   }
 
-  async function loadMembershipData() {
+  async function loadMembershipData(): Promise<UserSubscription | null> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
         navigate('/login');
-        return;
+        return null;
       }
 
       const [tiersResult, subscriptionResult] = await Promise.all([
@@ -304,13 +301,14 @@ export default function Membership() {
         setTiers(tiersResult.data.filter((t: MembershipTier & { admin_only?: boolean }) => !t.admin_only && t.slug !== 'lifetime'));
       }
 
-      if (subscriptionResult.data && subscriptionResult.data.length > 0) {
-        setCurrentSubscription(subscriptionResult.data[0]);
-      } else {
-        setCurrentSubscription(null);
-      }
+      const subscription = subscriptionResult.data && subscriptionResult.data.length > 0
+        ? subscriptionResult.data[0] as UserSubscription
+        : null;
+      setCurrentSubscription(subscription);
+      return subscription;
     } catch (error) {
       console.error('Error loading membership data:', error);
+      return null;
     } finally {
       setLoading(false);
       setRefreshing(false);

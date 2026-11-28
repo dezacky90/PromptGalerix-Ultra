@@ -6,6 +6,7 @@
 - Backend: Supabase (database + auth). App has login functionality and a guest/visitor screen.
 - Product is a **prompt management system**: admins can create/import prompts; visitors can browse.
 - Admin features include bulk CSV import of prompts with a downloadable template.
+- Payments: Stripe integration present and must not be removed.
 - Audience: administrators (managing prompts) and general users/guests (viewing prompts).
 
 ## Brand personality & voice
@@ -26,6 +27,8 @@
 - Supabase client must be created safely with fallback when env config is missing; app must not crash on startup if DB connection is unavailable.
 - Guest/home screen must render even without Supabase connection; data-fetch failures should not blank the entire screen.
 - CSV template download available client-side so admins can verify column format before uploading.
+- Admin password policy simplified: minimum 6 characters only; no uppercase, number, or special symbol required. User prefers uncomplicated passwords.
+- Stripe integration must be preserved; do not remove its code.
 - Production builds verified passing after changes.
 
 ## Open questions & assumptions

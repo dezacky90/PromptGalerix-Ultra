@@ -329,8 +329,8 @@ export const Home = memo(function Home() {
     setCopiedPromptId(id);
 
     // Increment copy count
-    supabase.rpc('increment_copy_count', { prompt_id: id }).catch((error) => {
-      console.error('Failed to increment copy count:', error);
+    void supabase.rpc('increment_copy_count', { prompt_id: id }).then(({ error }) => {
+      if (error) console.error('Failed to increment copy count:', error);
     });
 
     // Track user activity if authenticated
@@ -338,8 +338,8 @@ export const Home = memo(function Home() {
       supabase.rpc('record_prompt_copy', {
         p_user_id: user.id,
         p_prompt_id: id
-      }).catch((error) => {
-        console.error('Failed to record user copy activity:', error);
+      }).then(({ error }) => {
+        if (error) console.error('Failed to record user copy activity:', error);
       });
     }
   }, [user]);

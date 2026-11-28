@@ -291,19 +291,21 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       }
       if (!imageFile) throw new Error('Gambar diperlukan');
       const { url, path } = await uploadToStorage(imageFile);
-      const { error: insErr } = await supabase.from('prompts').insert({
-        title: title.trim(),
-        subtitle: subtitle.trim() || null,
-        content,
-        storyboard: storyboard.trim() || null,
-        category,
-        tags: finalTags,
-        created_by: createdBy.trim() || 'Anonymous',
-        image_url: url,
-        image_path: path,
-        ai_model: aiModel || null,
+      const { data: created, error: insErr } = await supabase.rpc('admin_insert_prompt', {
+        p_session_token: getStoredSessionToken() || '',
+        p_title: title.trim(),
+        p_subtitle: subtitle.trim() || null,
+        p_content: content,
+        p_storyboard: storyboard.trim() || null,
+        p_category: category,
+        p_tags: finalTags,
+        p_created_by: createdBy.trim() || 'Admin',
+        p_image_url: url,
+        p_image_path: path,
+        p_ai_model: aiModel || null,
       });
       if (insErr) throw insErr;
+      if (!created?.success) throw new Error(created?.error || 'Gagal menyimpan prompt');
       onSuccess?.();
       onClose();
     } catch (err: any) {

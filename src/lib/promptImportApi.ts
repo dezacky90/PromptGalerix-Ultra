@@ -63,18 +63,32 @@ function toRecord(r: PromptCsvRow) {
   };
 }
 
-/** Inserts new prompts. Tries the whole batch first, then row by row to report which ones fail. */
+/** Creates prompts through the database-validated admin RPC so CSV imports cannot bypass admin access. */
 export async function createPrompts(rows: PromptCsvRow[]): Promise<PromptImportResult[]> {
   if (!rows.length) return [];
-  const records = rows.map((r) => ({ ...toRecord(r), created_by: r.created_by.trim() || 'Admin' }));
-  const { error } = await supabase.from('prompts').insert(records);
-  if (!error) return rows.map((r) => ({ row: r.row, title: r.title, result: 'created' as const }));
-  const out: PromptImportResult[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const { error: e } = await supabase.from('prompts').insert(records[i]);
-    out.push(e ? { row: rows[i].row, title: rows[i].title, result: 'error', message: e.message } : { row: rows[i].row, title: rows[i].title, result: 'created' });
-  }
-  return out;
+  const token = adminToken();
+  if (!token) return rows.map((r) => ({ row: r.row, title: r.title, result: 'error' as const, message: 'Sesi admin tiada atau telah tamat' }));
+
+  const results = await Promise.all(rows.map(async (r): Promise<PromptImportResult> => {
+    const record = toRecord(r);
+    const { data, error } = await supabase.rpc('admin_insert_prompt', {
+      p_session_token: token,
+      p_title: record.title,
+      p_subtitle: record.subtitle,
+      p_content: record.content,
+      p_category: record.category,
+      p_image_url: record.image_url || null,
+      p_image_path: record.image_path || null,
+      p_created_by: r.created_by.trim() || 'Admin',
+      p_tags: record.tags,
+      p_storyboard: null,
+      p_ai_model: record.ai_model,
+    });
+    if (error) return { row: r.row, title: r.title, result: 'error', message: error.message };
+    if (!data?.success) return { row: r.row, title: r.title, result: 'error', message: data?.error || 'Gagal menyimpan prompt' };
+    return { row: r.row, title: r.title, result: 'created' };
+  }));
+  return results;
 }
 
 /** Updates an existing prompt (matched by id) through the admin RPC. */

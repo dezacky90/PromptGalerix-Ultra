@@ -167,6 +167,9 @@ export function SalesLanding() {
       .then(({ data }) => {
         const withImg = ((data as Showcase[]) || []).filter((p) => p.image_url);
         if (alive && withImg.length >= 4) setShowcase(withImg);
+      })
+      .catch((error) => {
+        console.error('Unable to load showcase prompts:', error);
       });
     supabase
       .from('membership_tiers')
@@ -174,6 +177,9 @@ export function SalesLanding() {
       .order('display_order', { ascending: true })
       .then(({ data }) => {
         if (alive && data) setTiers((data as Tier[]).filter((t) => t.is_active !== false && !(t as Tier & { admin_only?: boolean }).admin_only && t.slug !== 'company' && t.slug !== 'lifetime'));
+      })
+      .catch((error) => {
+        console.error('Unable to load membership tiers:', error);
       });
     return () => { alive = false; };
   }, []);

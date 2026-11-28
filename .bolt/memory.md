@@ -5,9 +5,9 @@
 - Web app built with Vite + React (JSX), Tailwind CSS, React hooks, Lucide React icons.
 - Backend: Supabase (database + auth). App has login functionality and a guest/visitor screen.
 - Product is a **prompt management system**: admins can create/import prompts; visitors can browse.
-- Admin features include bulk CSV import of prompts with a downloadable template.
+- Admin features include bulk CSV import of prompts with a downloadable template, and a **User Management** admin page listing registered users and their subscription packages.
 - Payments: Stripe integration present and must not be removed.
-- Audience: administrators (managing prompts) and general users/guests (viewing prompts).
+- Audience: administrators (managing prompts & users) and general users/guests (viewing prompts).
 
 ## Brand personality & voice
 
@@ -30,10 +30,13 @@
 - Admin password policy simplified: minimum 6 characters only; no uppercase, number, or special symbol required. User prefers uncomplicated passwords.
 - Stripe integration must be preserved; do not remove its code.
 - Production builds verified passing after changes.
+- **Real Supabase tables confirmed**: `user_profiles`, `user_subscriptions`, `membership_tiers`. The UserManagement page now queries these directly and joins subscription packages per user, instead of a non-existent view `admin_user_profiles_with_membership`.
+- RLS policies allow the anon-key client to SELECT all three user tables (`USING (true)` on profiles & subscriptions); admin reads work without service-role key.
 
 ## Open questions & assumptions
 
-- White screen issue previously resolved: root cause was app crashing when Supabase connection config was missing/empty.
+- White screen issues previously resolved: root cause was app crashing when Supabase connection config was missing/empty; and Users page querying a non-existent view.
 - Features requiring the database will not display data until Supabase env variables are configured.
-- Prompt data model inferred from CSV columns; exact DB schema not yet confirmed.
+- Prompt data model inferred from CSV columns; exact prompt DB schema not yet confirmed.
+- `membership_tiers` schema (columns/relationships) not fully documented; joining logic assumes subscription rows link to tier metadata.
 - Full visual/design direction still open beyond `.bolt/prompt` defaults.

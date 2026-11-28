@@ -237,7 +237,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Check user approval status
         const { data: statusData, error: statusError } = await supabase
-          .rpc('get_user_status', { user_id: data.user.id });
+          .rpc('get_user_status', { p_user_id: data.user.id });
 
         if (statusError) {
           console.error('Error checking user status:', statusError);

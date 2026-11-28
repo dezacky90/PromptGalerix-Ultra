@@ -1,0 +1,23 @@
+[project]
+id = "bcgecvjzwtklthgisddz"
+
+[functions.admin-import-users]
+verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = true
+
+[functions.kie-image-generate]
+verify_jwt = true
+
+[functions.kie-video-generate]
+verify_jwt = true
+
+[functions.send-user-status-email]
+verify_jwt = false
+
+[functions.stripe-checkout]
+verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false

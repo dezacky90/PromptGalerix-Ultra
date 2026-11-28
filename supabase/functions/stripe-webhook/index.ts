@@ -415,3 +415,4 @@ async function syncCustomerFromStripe(customerId: string) {
     throw error;
   }
 }
+

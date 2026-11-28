@@ -1,0 +1,33 @@
+{
+  "projectId": "73277797",
+  "functions": {
+    "admin-import-users": {
+      "hasChanged": false,
+      "hash": "d35c721f6e54b3bc72574ac68aaf7f1229db861ea4dc53ade19ba21452888269"
+    },
+    "ai-chat": {
+      "hasChanged": false,
+      "hash": "6dbdccf19c5efe28c8930f8d1e824297029448c73cbfc46b0bb3bb1442d9d18b"
+    },
+    "kie-image-generate": {
+      "hasChanged": false,
+      "hash": "1b76f7f318bd8782884943768f7899796ebe065bacea4c8155f83d821b7a92d8"
+    },
+    "kie-video-generate": {
+      "hasChanged": false,
+      "hash": "a240fdb05fdf6d758cc0edaab2c2f1ef7d097db4b98c6c6726ffd50530be96e7"
+    },
+    "send-user-status-email": {
+      "hasChanged": false,
+      "hash": "f5606e3b39d5c253a216afc9f770fc39a29e024787ac31d590ddf823394c0935"
+    },
+    "stripe-checkout": {
+      "hasChanged": false,
+      "hash": "967fba66a12295b814ced64f9ad373f0afbf43cb56620430b3b57f6ccfaf84ca"
+    },
+    "stripe-webhook": {
+      "hasChanged": false,
+      "hash": "392c464dacc665327b28ca4c262163736fe508b915baaa51ccf5a7f852a14079"
+    }
+  }
+}

@@ -238,7 +238,7 @@ export function PromptImportModal({
                     </ul>
                   </div>
                   <button onClick={downloadPromptTemplate} className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50">
-                    <Download size={14} /> Templat
+                    <Download size={14} /> Muat turun templat CSV
                   </button>
                 </div>
               </div>

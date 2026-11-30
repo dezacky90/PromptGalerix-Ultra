@@ -1,19 +1,40 @@
-import { STRIPE_PRODUCTS } from '../stripe-config';
-import { createPlanCheckout, checkoutErrorMessage } from '../lib/planCheckout';
+import { StripeMode } from '../stripe-config';
 
-interface CheckoutOptions {
+interface CreateCheckoutOptions {
   priceId: string;
-  mode: 'subscription' | 'payment';
+  mode: StripeMode;
   successUrl?: string;
   cancelUrl?: string;
 }
 
-export async function createCheckoutSession(options: CheckoutOptions): Promise<string> {
-  const plan = Object.entries(STRIPE_PRODUCTS).find(([, product]) => product.priceId === options.priceId);
-  if (!plan) throw new Error('This plan is unavailable.');
-  try {
-    return await createPlanCheckout(plan[0], { returnTo: 'membership' });
-  } catch (error) {
-    throw new Error(checkoutErrorMessage(error));
+interface CheckoutResult {
+  url: string;
+}
+
+export async function createCheckoutSession(options: CreateCheckoutOptions): Promise<CheckoutResult> {
+  const {
+    priceId,
+    mode,
+    successUrl = `${window.location.origin}/subscription/success`,
+    cancelUrl = `${window.location.origin}/pricing`,
+  } = options;
+
+  const response = await fetch(
+    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-checkout`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ priceId, mode, successUrl, cancelUrl }),
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Checkout failed' }));
+    throw new Error(error.error || 'Failed to create checkout session');
   }
+
+  return response.json();
 }

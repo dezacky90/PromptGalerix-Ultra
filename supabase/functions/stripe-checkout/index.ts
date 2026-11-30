@@ -6,10 +6,15 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('
 const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
 const stripe = new Stripe(stripeSecret, {
   appInfo: {
-    name: 'Bolt Integration',
+    name: 'PromptGalerix',
     version: '1.0.0',
   },
 });
+
+const stripeProductIds: Record<string, string> = {
+  basic: 'prod_Vi5sv8ugrFFPUl',
+  premium: 'prod_Vi5sDRZ0TYpVP9',
+};
 
 // Helper function to create responses with CORS headers
 function corsResponse(body: string | object | null, status = 200) {
@@ -277,7 +282,7 @@ async function resolveTierPrice(slug: string): Promise<
 
   const mode: 'payment' | 'subscription' = tier.stripe_payment_mode === 'subscription' ? 'subscription' : 'payment';
 
-  let productId: string | null = null;
+  let productId: string | null = stripeProductIds[slug] ?? null;
   if (tier.stripe_price_id) {
     try {
       const existing = await stripe.prices.retrieve(tier.stripe_price_id);

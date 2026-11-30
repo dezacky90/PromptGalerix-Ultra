@@ -332,19 +332,13 @@ html {
 .masonry-grid.flex { column-count: initial; }
 .masonry-grid.flex .masonry-item { margin-bottom: 0; min-width: 0; display: block; }
 
-/* Image loading skeleton: soft sweeping highlight */
+/* Image loading skeleton: static placeholder (no animation) */
 .img-skeleton { background: #eef0f3; }
 .img-skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.65) 50%, transparent 80%);
-  animation: img-sweep 1.4s ease-in-out infinite;
-}
-@keyframes img-sweep { to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) {
-  .img-skeleton::after { animation: none; }
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.4) 50%, transparent 80%);
 }
 
 /* ── Sales landing (guest home) ── */
@@ -491,7 +485,7 @@ html.dark .text-red-700, html.dark .text-red-800 { color: #fca5a5; }
 
 /* skeletons & shadows */
 html.dark .img-skeleton { background: #1a1d22; }
-html.dark .img-skeleton::after { background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%); }
+html.dark .img-skeleton::after { background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.04) 50%, transparent 80%); }
 html.dark .shadow-sm, html.dark .shadow-lg, html.dark .shadow-xl { --tw-shadow-color: rgba(0, 0, 0, 0.5); }
 
 /* smooth switch */

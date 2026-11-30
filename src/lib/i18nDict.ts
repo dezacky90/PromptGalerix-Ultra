@@ -559,7 +559,7 @@ export const EN: Record<string, string> = {
   'Menyemak pembayaran Stripe...': 'Checking Stripe payment...',
   'Mengaktifkan akaun...': 'Activating account...',
   'Cipta akaun & masuk': 'Create account & enter',
-  'Pembayaran Stripe belum tersedia kerana sambungan pembayaran perlu dikemas kini oleh pentadbir. Tiada bayaran dikenakan.': 'Stripe payment is unavailable because the administrator needs to update the payment connection. You have not been charged.',
+  'Sambungan Stripe tidak tersedia buat sementara waktu. Tiada bayaran dikenakan dan tiada kelulusan admin diperlukan.': 'The Stripe connection is temporarily unavailable. You have not been charged and no admin approval is required.',
   'Emel atau kata laluan tidak sepadan. Gunakan kata laluan akaun asal untuk teruskan pembayaran.': 'Email or password does not match. Use your original account password to continue to payment.',
   'Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.': 'Confirm your email first, then log in to continue to payment.',
   'Kata laluan ini pernah terdedah dalam kebocoran data. Pilih kata laluan lain yang unik; minimum 6 aksara.': 'This password has appeared in a data breach. Choose a different, unique password with at least 6 characters.',

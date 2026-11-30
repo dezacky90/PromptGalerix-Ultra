@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { X, Copy, Facebook, Instagram, MessageCircle, Send } from 'lucide-react';
 import { supabase, Prompt } from '../lib/supabase';
+import { useCopyQuota } from '../hooks/useCopyQuota';
+import { CopyLimitModal } from '../components/CopyLimitModal';
 
 export function PromptQRView() {
   const { id } = useParams<{ id: string }>();
@@ -11,6 +13,7 @@ export function PromptQRView() {
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
 
   useEffect(() => {
     if (id) {
@@ -59,6 +62,9 @@ export function PromptQRView() {
 
   const handleCopyPrompt = async () => {
     if (!prompt) return;
+
+    const allowed = await canCopy();
+    if (!allowed) return;
 
     try {
       await navigator.clipboard.writeText(prompt.content);
@@ -140,6 +146,14 @@ export function PromptQRView() {
   }
 
   return (
+    <>
+    <CopyLimitModal
+      open={showLimitModal}
+      onClose={() => setShowLimitModal(false)}
+      used={quotaInfo?.used ?? 0}
+      limit={quotaInfo?.limit ?? null}
+      tierSlug={quotaInfo?.tier_slug ?? 'free'}
+    />
     <div
       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn"
       onClick={handleClose}
@@ -249,5 +263,6 @@ export function PromptQRView() {
         </div>
       </div>
     </div>
+    </>
   );
 }

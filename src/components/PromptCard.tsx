@@ -8,6 +8,8 @@ import { useAuth } from '../contexts/AuthContext';
 
 import { tr, trf } from '../lib/i18n';
 import { canUseFavorites } from '../lib/planFeatures';
+import { useCopyQuota } from '../hooks/useCopyQuota';
+import { CopyLimitModal } from './CopyLimitModal';
 interface PromptCardProps {
   prompt: Prompt;
   onCopy: (id: string) => void;
@@ -33,6 +35,7 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
   const mouseDownPos = useRef<{ x: number; y: number } | null>(null);
   const { user, userTier } = useAuth();
   const navigate = useNavigate();
+  const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
 
   // If image is already in browser cache, mark as loaded immediately (no shimmer flash)
   useEffect(() => {
@@ -98,7 +101,7 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
     }
   }, [isCopied, onCopiedChange]);
 
-  const handleCopy = (e?: React.MouseEvent) => {
+  const handleCopy = async (e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -108,6 +111,12 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
     if (isLocked) {
       setShowLockedModal(true);
       return;
+    }
+
+    // Check copy quota for logged-in users
+    if (user) {
+      const allowed = await canCopy();
+      if (!allowed) return;
     }
 
     recordRecentPrompt(prompt.id);
@@ -227,6 +236,15 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
 
   return (
     <>
+      {/* Copy Limit Modal */}
+      <CopyLimitModal
+        open={showLimitModal}
+        onClose={() => setShowLimitModal(false)}
+        used={quotaInfo?.used ?? 0}
+        limit={quotaInfo?.limit ?? null}
+        tierSlug={quotaInfo?.tier_slug ?? 'free'}
+      />
+
       {/* Save Limit Modal */}
       {showSaveLimitModal && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowSaveLimitModal(false)}>

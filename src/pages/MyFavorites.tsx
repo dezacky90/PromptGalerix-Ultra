@@ -9,6 +9,8 @@ import { supabase } from '../lib/supabase';
 
 import { tr, trf } from '../lib/i18n';
 import { canUseFavorites } from '../lib/planFeatures';
+import { useCopyQuota } from '../hooks/useCopyQuota';
+import { CopyLimitModal } from '../components/CopyLimitModal';
 interface SavedPrompt {
   id: string;
   saved_at: string;
@@ -93,6 +95,7 @@ export default function MyFavorites() {
   const [dropBoardId, setDropBoardId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  const { canCopy, showLimitModal: showCopyLimitModal, setShowLimitModal: setShowCopyLimitModal, quotaInfo: copyQuotaInfo } = useCopyQuota();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -233,6 +236,8 @@ export default function MyFavorites() {
   }
 
   async function copyPrompt(sp: SavedPrompt) {
+    const allowed = await canCopy();
+    if (!allowed) return;
     try {
       await navigator.clipboard.writeText(sp.prompt.content);
       setCopiedId(sp.prompt.id);
@@ -298,6 +303,14 @@ export default function MyFavorites() {
   });
 
   return (
+    <>
+    <CopyLimitModal
+      open={showCopyLimitModal}
+      onClose={() => setShowCopyLimitModal(false)}
+      used={copyQuotaInfo?.used ?? 0}
+      limit={copyQuotaInfo?.limit ?? null}
+      tierSlug={copyQuotaInfo?.tier_slug ?? 'free'}
+    />
     <div className="min-h-screen pb-24 lg:pb-12 bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* ── Boards ── */}
@@ -600,6 +613,7 @@ export default function MyFavorites() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

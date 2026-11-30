@@ -5,6 +5,8 @@ import { supabase, Prompt } from '../lib/supabase';
 import { recordRecentPrompt } from '../lib/searchBus';
 
 import { tr, trf } from '../lib/i18n';
+import { useCopyQuota } from '../hooks/useCopyQuota';
+import { CopyLimitModal } from '../components/CopyLimitModal';
 export function PromptDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -15,6 +17,7 @@ export function PromptDetail() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [related, setRelated] = useState<Prompt[]>([]);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
 
   useEffect(() => {
     if (id) {
@@ -73,6 +76,9 @@ export function PromptDetail() {
 
   const handleCopyPrompt = async () => {
     if (!prompt) return;
+
+    const allowed = await canCopy();
+    if (!allowed) return;
 
     try {
       await navigator.clipboard.writeText(prompt.content);
@@ -175,6 +181,14 @@ export function PromptDetail() {
   );
 
   return (
+    <>
+    <CopyLimitModal
+      open={showLimitModal}
+      onClose={() => setShowLimitModal(false)}
+      used={quotaInfo?.used ?? 0}
+      limit={quotaInfo?.limit ?? null}
+      tierSlug={quotaInfo?.tier_slug ?? 'free'}
+    />
     <div className="min-h-screen bg-gray-50 pb-28 lg:pb-12">
       {/* Top bar */}
       <div className="sticky top-0 z-30 bg-gray-50/85 backdrop-blur-md">
@@ -313,5 +327,6 @@ export function PromptDetail() {
         <CopyButton className="w-full" />
       </div>
     </div>
+    </>
   );
 }

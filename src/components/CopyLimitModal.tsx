@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { X, Copy, Crown } from 'lucide-react';
+import { X, Zap } from 'lucide-react';
 import { tr, trf } from '../lib/i18n';
 
 interface CopyLimitModalProps {
@@ -16,50 +16,87 @@ export function CopyLimitModal({ open, onClose, used, limit, tierSlug }: CopyLim
   if (!open) return null;
 
   const isFree = tierSlug === 'free';
+  const targetPlan = isFree ? 'Basic' : 'Premium';
+  const usedPercent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 100;
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
-        className="relative w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-6"
+        className="relative w-full sm:max-w-sm bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          aria-label={tr('Tutup')}
-          className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-100"
-        >
-          <X size={16} />
-        </button>
+        {/* Poster banner */}
+        <div className="relative h-44 overflow-hidden">
+          <img
+            src="/copy-limit-banner.webp"
+            alt=""
+            className="w-full h-full object-cover"
+            draggable={false}
+          />
+          {/* gradient overlay so text sits above image */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-        <span className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mb-4">
-          <Copy size={22} />
-        </span>
-
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full mb-2">
-          <Crown size={11} /> {isFree ? 'Basic' : 'Premium'}
-        </span>
-
-        <h3 className="text-lg font-semibold text-gray-900">{tr('Had copy prompt telah mencapai')}</h3>
-        <p className="mt-1.5 text-sm text-gray-500 leading-relaxed">
-          {limit !== null
-            ? trf('Anda telah guna {used} daripada {limit} copy prompt untuk bulan ini. Naik taraf untuk terus menyalin prompt tanpa had.', { used, limit })
-            : tr('Anda telah guna semua copy prompt untuk bulan ini. Naik taraf untuk terus menyalin prompt tanpa had.')}
-        </p>
-
-        <div className="mt-5 flex flex-col gap-2">
-          <button
-            onClick={() => { onClose(); navigate('/membership'); }}
-            className="h-11 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800"
-          >
-            {tr('Naik taraf sekarang')}
-          </button>
+          {/* Close button */}
           <button
             onClick={onClose}
-            className="h-11 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100"
+            aria-label={tr('Tutup')}
+            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:text-white hover:bg-black/60 transition-colors"
           >
-            {tr('Lihat semua pakej')}
+            <X size={15} />
           </button>
+
+          {/* Badge over image */}
+          <div className="absolute bottom-3 left-4">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-full border border-amber-400/30">
+              <span className="text-amber-400">★</span> Naik taraf ke {targetPlan}
+            </span>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-5">
+          <h3 className="text-base font-bold text-gray-900 dark:text-white leading-snug">
+            {tr('Had copy prompt telah mencapai')}
+          </h3>
+          <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+            {limit !== null
+              ? trf('Anda telah guna {used} daripada {limit} copy prompt untuk bulan ini. Naik taraf untuk terus menyalin prompt tanpa had.', { used, limit })
+              : tr('Anda telah guna semua copy prompt untuk bulan ini. Naik taraf untuk terus menyalin prompt tanpa had.')}
+          </p>
+
+          {/* Progress bar */}
+          {limit !== null && (
+            <div className="mt-3">
+              <div className="flex justify-between text-[11px] text-gray-400 mb-1">
+                <span>{used} digunakan</span>
+                <span>{limit} had bulanan</span>
+              </div>
+              <div className="h-1.5 w-full bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-rose-500 rounded-full transition-all"
+                  style={{ width: `${usedPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Buttons */}
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              onClick={() => { onClose(); navigate('/membership'); }}
+              className="h-11 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+            >
+              <Zap size={15} />
+              {tr('Naik taraf sekarang')}
+            </button>
+            <button
+              onClick={() => { onClose(); navigate('/membership'); }}
+              className="h-10 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              {tr('Lihat semua pakej')}
+            </button>
+          </div>
         </div>
       </div>
     </div>,

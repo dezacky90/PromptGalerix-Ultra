@@ -241,8 +241,9 @@ Deno.serve(async (req) => {
 
     return corsResponse({ sessionId: session.id, url: session.url });
   } catch (error: any) {
-    console.error(`Checkout error: ${error.message}`);
-    return corsResponse({ error: error.message }, 500);
+    const configurationError = error.type === 'StripeAuthenticationError' || error.statusCode === 401;
+    console.error('Checkout failed', { type: error.type, code: error.code, status: error.statusCode });
+    return corsResponse({ error: configurationError ? 'STRIPE_CONFIGURATION_REQUIRED' : 'CHECKOUT_FAILED' }, configurationError ? 503 : 500);
   }
 });
 

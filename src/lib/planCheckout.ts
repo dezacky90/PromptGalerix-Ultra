@@ -5,6 +5,7 @@ import { tr } from './i18n';
 export function checkoutErrorMessage(error: unknown): string {
   const code = error instanceof Error ? error.message : '';
   if (code === 'INVALID_CREDENTIALS') return tr('Emel atau kata laluan tidak sepadan. Gunakan kata laluan akaun asal untuk teruskan pembayaran.');
+  if (code === 'STRIPE_CONFIGURATION_REQUIRED') return tr('Pembayaran Stripe belum tersedia kerana sambungan pembayaran perlu dikemas kini oleh pentadbir. Tiada bayaran dikenakan.');
   if (code === 'EMAIL_NOT_CONFIRMED') return tr('Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.');
   return tr('Pembayaran gagal dimulakan. Sila cuba lagi.');
 }

@@ -1,4 +1,5 @@
-import { supabase } from '../lib/supabase';
+import { STRIPE_PRODUCTS } from '../stripe-config';
+import { createPlanCheckout, checkoutErrorMessage } from '../lib/planCheckout';
 
 interface CheckoutOptions {
   priceId: string;
@@ -8,34 +9,11 @@ interface CheckoutOptions {
 }
 
 export async function createCheckoutSession(options: CheckoutOptions): Promise<string> {
-  const { priceId, mode, successUrl, cancelUrl } = options;
-
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('You must be logged in to subscribe.');
-
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-
-  const response = await fetch(`${supabaseUrl}/functions/v1/create-checkout`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token ?? supabaseAnonKey}`,
-    },
-    body: JSON.stringify({
-      priceId,
-      mode,
-      successUrl: successUrl ?? `${window.location.origin}/success`,
-      cancelUrl: cancelUrl ?? `${window.location.origin}/pricing`,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(error?.error ?? 'Failed to create checkout session.');
+  const plan = Object.entries(STRIPE_PRODUCTS).find(([, product]) => product.priceId === options.priceId);
+  if (!plan) throw new Error('This plan is unavailable.');
+  try {
+    return await createPlanCheckout(plan[0], { returnTo: 'membership' });
+  } catch (error) {
+    throw new Error(checkoutErrorMessage(error));
   }
-
-  const data = await response.json();
-  if (!data?.url) throw new Error('No checkout URL returned.');
-  return data.url;
 }

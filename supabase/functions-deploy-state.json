@@ -23,7 +23,7 @@
     },
     "stripe-checkout": {
       "hasChanged": false,
-      "hash": "8d8a40726bca1ccd71c11f37a9e55b3224b29f988effe37b3cfe0164f7ea85e6"
+      "hash": "e58d331a8f7bee4e986f25569ce17b68791e2b81eaa5bc533a2b3c2c8b0318b8"
     },
     "stripe-confirm": {
       "hasChanged": false,

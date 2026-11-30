@@ -540,6 +540,7 @@ export const EN: Record<string, string> = {
   'Bayaran berjaya! Log masuk untuk mula guna pakej anda.': 'Payment successful! Log in to start using your plan.',
   'Bayaran dibatalkan. Log masuk untuk cuba lagi.': 'Payment cancelled. Log in to try again.',
   'Pembayaran gagal dimulakan. Sila cuba lagi.': 'Payment could not start. Please try again.',
+  'Pembayaran Stripe belum tersedia kerana sambungan pembayaran perlu dikemas kini oleh pentadbir. Tiada bayaran dikenakan.': 'Stripe payment is unavailable because the administrator needs to update the payment connection. You have not been charged.',
   'Emel atau kata laluan tidak sepadan. Gunakan kata laluan akaun asal untuk teruskan pembayaran.': 'Email or password does not match. Use your original account password to continue to payment.',
   'Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.': 'Confirm your email first, then log in to continue to payment.',
   'Kata laluan ini pernah terdedah dalam kebocoran data. Pilih kata laluan lain yang unik; minimum 6 aksara.': 'This password has appeared in a data breach. Choose a different, unique password with at least 6 characters.',

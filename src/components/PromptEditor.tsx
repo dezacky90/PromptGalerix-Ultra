@@ -16,6 +16,9 @@ type PromptEditorProps = {
   onSuccess?: () => void;
 };
 
+type CategoryRow = { id: string; name: string };
+type ModelRow = { id: string; name: string };
+
 const inputClass =
   'w-full h-11 px-3.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none transition-shadow focus:border-gray-400 focus:ring-4 focus:ring-gray-100';
 const labelClass = 'block text-[13px] font-medium text-gray-700 mb-1.5';
@@ -32,6 +35,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
   const [aiModel, setAiModel] = useState('');
   const [createdBy, setCreatedBy] = useState('');
   const [categoryList, setCategoryList] = useState<string[]>([...PROMPT_CATEGORIES_FALLBACK]);
+  const [categoryRows, setCategoryRows] = useState<CategoryRow[]>([]);
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -43,6 +47,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
   const [showMore, setShowMore] = useState(false);
   const [addingCat, setAddingCat] = useState(false);
   const [modelList, setModelList] = useState<string[]>([...AI_MODELS]);
+  const [modelRows, setModelRows] = useState<ModelRow[]>([]);
   const [addingModel, setAddingModel] = useState(false);
   const [newModel, setNewModel] = useState('');
   const [savingModel, setSavingModel] = useState(false);
@@ -52,21 +57,38 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [removingCat, setRemovingCat] = useState<string | null>(null);
+  const [removingModel, setRemovingModel] = useState<string | null>(null);
+  const [deletingCat, setDeletingCat] = useState(false);
+  const [deletingModel, setDeletingModel] = useState(false);
+
+  const adminToken = getStoredSessionToken() || '';
+
   // Load categories and reset the form each time it opens
   // Model list: saved list (ai_models) + built-in defaults + any model already used on a prompt
   useEffect(() => {
     if (!isOpen) return;
     let alive = true;
     (async () => {
-      const names: string[] = [];
-      const { data: saved } = await supabase.from('ai_models').select('name, display_order').order('display_order', { ascending: true });
-      ((saved as { name: string }[]) || []).forEach((m) => names.push(m.name));
-      if (!names.length) names.push(...AI_MODELS);
+      const activeNames: string[] = [];
+      const activeRows: ModelRow[] = [];
+      const { data: saved } = await supabase
+        .from('ai_models')
+        .select('id, name, display_order, is_active')
+        .order('display_order', { ascending: true });
+      (saved as { id: string; name: string; is_active: boolean }[] | null)?.forEach((m) => {
+        activeRows.push({ id: m.id, name: m.name });
+        if (m.is_active !== false) activeNames.push(m.name);
+      });
+      if (!activeNames.length) activeNames.push(...AI_MODELS);
       const { data: used } = await supabase.from('prompts').select('ai_model').not('ai_model', 'is', null).limit(1000);
-      ((used as { ai_model: string | null }[]) || []).forEach((r) => r.ai_model && names.push(r.ai_model));
+      ((used as { ai_model: string | null }[]) || []).forEach((r) => r.ai_model && activeNames.push(r.ai_model));
       const seen = new Set<string>();
-      const list = names.map((n) => n.trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
-      if (alive) setModelList(list);
+      const list = activeNames.map((n) => n.trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+      if (alive) {
+        setModelList(list);
+        setModelRows(activeRows);
+      }
     })();
     return () => { alive = false; };
   }, [isOpen]);
@@ -77,7 +99,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
     const existing = modelList.find((m) => m.toLowerCase() === name.toLowerCase());
     if (existing) { setAiModel(existing); setNewModel(''); setAddingModel(false); return; }
     setSavingModel(true);
-    const { data, error: rpcErr } = await supabase.rpc('admin_add_ai_model', { p_session_token: getStoredSessionToken() || '', p_name: name });
+    const { data, error: rpcErr } = await supabase.rpc('admin_add_ai_model', { p_session_token: adminToken, p_name: name });
     setSavingModel(false);
     // If the list table is not installed yet, still let the admin use the name on this prompt
     if (rpcErr && !/function|not find|does not exist|PGRST202/i.test(`${rpcErr.message} ${rpcErr.code}`)) {
@@ -87,6 +109,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
     if (data && data.success === false) { setError(data.message || 'Gagal menambah model AI.'); return; }
     const saved = (data && data.name) || name;
     setModelList((prev) => (prev.some((m) => m.toLowerCase() === saved.toLowerCase()) ? prev : [...prev, saved]));
+    if (data && data.id) setModelRows((prev) => [...prev, { id: data.id, name: saved }]);
     setAiModel(saved);
     setNewModel('');
     setAddingModel(false);
@@ -98,6 +121,17 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       setCategoryList(list);
       if (mode === 'create') setCategory((c) => c || list[0] || 'General');
     });
+
+    // Also load full category rows (id + name) for admin delete controls
+    supabase
+      .from('prompt_categories')
+      .select('id, name, is_active')
+      .order('display_order', { ascending: true })
+      .then(({ data }) => {
+        const rows = (data as { id: string; name: string; is_active: boolean }[] | null) || [];
+        const activeRows = rows.filter((r) => r.is_active !== false).map((r) => ({ id: r.id, name: r.name }));
+        setCategoryRows(activeRows);
+      });
 
     setError('');
     setTagDraft('');
@@ -134,6 +168,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || saving) return;
       if ((document.activeElement as HTMLElement | null)?.dataset?.noEsc) return; // closing an inline field first
+      if (removingCat || removingModel) return;
       onClose();
     };
     window.addEventListener('keydown', onKey);
@@ -143,7 +178,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [isOpen, saving, onClose]);
+  }, [isOpen, saving, onClose, removingCat, removingModel]);
 
   async function takeImage(file: File | undefined | null) {
     if (!file) return;
@@ -204,10 +239,9 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
     setError('');
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `kategori-${Date.now()}`;
     const { data, error: catErr } = await supabase.rpc('admin_insert_category', {
-      p_session_token: getStoredSessionToken() || '',
+      p_session_token: adminToken,
       p_name: name,
       p_slug: slug,
-      p_display_order: categoryList.length + 1,
     });
     setSavingCat(false);
     if (catErr || (data && data.success === false)) {
@@ -215,9 +249,58 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       return;
     }
     setCategoryList((prev) => [...prev, name]);
+    if (data && data.id) setCategoryRows((prev) => [...prev, { id: data.id, name }]);
     setCategory(name);
     setNewCat('');
     setAddingCat(false);
+  }
+
+  async function confirmDeleteCategory() {
+    if (!removingCat) return;
+    const row = categoryRows.find((r) => r.id === removingCat);
+    if (!row) return;
+    setDeletingCat(true);
+    setError('');
+    try {
+      const { data, error: delErr } = await supabase.rpc('admin_deactivate_category', {
+        p_session_token: adminToken,
+        p_category_id: removingCat,
+      });
+      if (delErr) throw delErr;
+      if (data && data.success === false) throw new Error(data.message || 'Gagal memadam kategori.');
+      setCategoryList((prev) => prev.filter((c) => c.toLowerCase() !== row.name.toLowerCase()));
+      setCategoryRows((prev) => prev.filter((r) => r.id !== removingCat));
+      setCategory((c) => (c && c.toLowerCase() === row.name.toLowerCase() ? (categoryList.find((x) => x.toLowerCase() !== row.name.toLowerCase()) || 'General') : c));
+      setRemovingCat(null);
+    } catch (err: any) {
+      setError(err?.message || 'Gagal memadam kategori.');
+    } finally {
+      setDeletingCat(false);
+    }
+  }
+
+  async function confirmDeleteModel() {
+    if (!removingModel) return;
+    const row = modelRows.find((r) => r.id === removingModel);
+    if (!row) return;
+    setDeletingModel(true);
+    setError('');
+    try {
+      const { data, error: delErr } = await supabase.rpc('admin_deactivate_ai_model', {
+        p_session_token: adminToken,
+        p_model_id: removingModel,
+      });
+      if (delErr) throw delErr;
+      if (data && data.success === false) throw new Error(data.message || 'Gagal memadam model AI.');
+      setModelList((prev) => prev.filter((m) => m.toLowerCase() !== row.name.toLowerCase()));
+      setModelRows((prev) => prev.filter((r) => r.id !== removingModel));
+      setAiModel((m) => (m && m.toLowerCase() === row.name.toLowerCase() ? '' : m));
+      setRemovingModel(null);
+    } catch (err: any) {
+      setError(err?.message || 'Gagal memadam model AI.');
+    } finally {
+      setDeletingModel(false);
+    }
   }
 
   function addTag(raw: string) {
@@ -292,7 +375,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       if (!imageFile) throw new Error('Gambar diperlukan');
       const { url, path } = await uploadToStorage(imageFile);
       const { data: created, error: insErr } = await supabase.rpc('admin_insert_prompt', {
-        p_session_token: getStoredSessionToken() || '',
+        p_session_token: adminToken,
         p_title: title.trim(),
         p_subtitle: subtitle.trim() || null,
         p_content: content,
@@ -351,7 +434,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
                 Gambar
               </p>
 
-              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { takeImage(e.target.files?.[0]); e.target.value = ''; }} />
+              <input ref={fileRef} type="file" accept="image/gif,image/jpeg,image/png,image/webp,image/*" className="hidden" onChange={(e) => { takeImage(e.target.files?.[0]); e.target.value = ''; }} />
 
               <div
                 onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -401,7 +484,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
                         </span>
                         <span>
                           <span className="block text-sm font-medium text-gray-900">Pilih atau seret gambar ke sini</span>
-                          <span className="block text-xs text-gray-400 mt-1">atau tampal (Ctrl/⌘ + V) · maks 10MB</span>
+                          <span className="block text-xs text-gray-400 mt-1">JPG, PNG, WebP atau GIF · maks 10MB</span>
                         </span>
                       </>
                     )}
@@ -444,18 +527,28 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
                 <div>
                   <p className={labelClass}>Kategori</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {categoryList.filter((c) => c !== 'All').map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setCategory(c)}
-                        className={`h-8 px-3 rounded-full text-[13px] border transition-colors ${
-                          category === c ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    ))}
+                    {categoryList.filter((c) => c !== 'All').map((c) => {
+                      const row = categoryRows.find((r) => r.name.toLowerCase() === c.toLowerCase());
+                      const canDelete = !!row;
+                      return (
+                        <span key={c} className={`group relative inline-flex items-center h-8 pl-3 rounded-full text-[13px] border transition-colors ${category === c ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
+                          <button type="button" onClick={() => setCategory(c)} className="pr-1">
+                            {c}
+                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setRemovingCat(row.id)}
+                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${category === c ? 'text-white/70 hover:text-white hover:bg-white/20' : 'text-gray-300 hover:text-red-500 hover:bg-red-50'}`}
+                              aria-label={`Padam ${c}`}
+                              title={`Padam ${c}`}
+                            >
+                              <X size={11} />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
                     {addingCat ? (
                       <span className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-gray-400 bg-white ring-4 ring-gray-100">
                         <input
@@ -505,18 +598,28 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
                     Model AI <span className="font-normal text-gray-400">(pilihan)</span>
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {['', ...modelList, ...(aiModel && !modelList.some((m) => m.toLowerCase() === aiModel.toLowerCase()) ? [aiModel] : [])].map((m) => (
-                      <button
-                        key={m || 'none'}
-                        type="button"
-                        onClick={() => setAiModel(m)}
-                        className={`h-8 px-3 rounded-full text-[13px] border transition-colors ${
-                          aiModel === m ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'
-                        }`}
-                      >
-                        {m || 'Tiada'}
-                      </button>
-                    ))}
+                    {['', ...modelList, ...(aiModel && !modelList.some((m) => m.toLowerCase() === aiModel.toLowerCase()) ? [aiModel] : [])].map((m) => {
+                      const row = modelRows.find((r) => r.name.toLowerCase() === (m || '').toLowerCase());
+                      const canDelete = !!row;
+                      return (
+                        <span key={m || 'none'} className={`group relative inline-flex items-center h-8 pl-3 rounded-full text-[13px] border transition-colors ${aiModel === m ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
+                          <button type="button" onClick={() => setAiModel(m)} className="pr-1">
+                            {m || 'Tiada'}
+                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setRemovingModel(row.id)}
+                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${aiModel === m ? 'text-white/70 hover:text-white hover:bg-white/20' : 'text-gray-300 hover:text-red-500 hover:bg-red-50'}`}
+                              aria-label={`Padam ${m}`}
+                              title={`Padam ${m}`}
+                            >
+                              <X size={11} />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
                     {addingModel ? (
                       <span className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-gray-400 bg-white ring-4 ring-gray-100">
                         <input
@@ -677,6 +780,60 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
           </div>
         </div>
       </div>
+
+      {/* Confirm delete category modal */}
+      {removingCat && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => !deletingCat && setRemovingCat(null)} />
+          <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 animate-scale-in">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+                <Trash2 size={18} />
+              </span>
+              <h3 className="text-base font-semibold text-gray-900">Padam kategori?</h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-5">
+              Kategori <span className="font-medium text-gray-900">{categoryRows.find((r) => r.id === removingCat)?.name}</span> akan dialih keluar dari senarai. Prompt sedia ada yang menggunakan kategori ini kekal dipaparkan tanpa perubahan.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button type="button" onClick={() => setRemovingCat(null)} disabled={deletingCat} className="h-10 px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                Batal
+              </button>
+              <button type="button" onClick={confirmDeleteCategory} disabled={deletingCat} className="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-medium hover:bg-red-700 inline-flex items-center gap-2 disabled:opacity-50">
+                {deletingCat ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                {deletingCat ? 'Memadam...' : 'Padam'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm delete model modal */}
+      {removingModel && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => !deletingModel && setRemovingModel(null)} />
+          <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 animate-scale-in">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+                <Trash2 size={18} />
+              </span>
+              <h3 className="text-base font-semibold text-gray-900">Padam model AI?</h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-5">
+              Model <span className="font-medium text-gray-900">{modelRows.find((r) => r.id === removingModel)?.name}</span> akan dialih keluar dari senarai. Prompt sedia ada yang menggunakan model ini kekal dipaparkan tanpa perubahan.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button type="button" onClick={() => setRemovingModel(null)} disabled={deletingModel} className="h-10 px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                Batal
+              </button>
+              <button type="button" onClick={confirmDeleteModel} disabled={deletingModel} className="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-medium hover:bg-red-700 inline-flex items-center gap-2 disabled:opacity-50">
+                {deletingModel ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                {deletingModel ? 'Memadam...' : 'Padam'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

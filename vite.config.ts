@@ -48,7 +48,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'pwa-192.png', 'pwa-512.png'],
+      includeAssets: ['favicon.png', 'pwa-192.png', 'pwa-512.png', 'promptgalerix-logo.svg', 'promptgalerix-thumbnail.svg'],
       manifest: {
         name: 'PromptGalerix',
         short_name: 'PromptGalerix',
@@ -61,23 +61,23 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/pwa-192.png',
+            src: '/promptgalerix-logo.svg',
             sizes: '192x192',
-            type: 'image/png',
+            type: 'image/svg+xml',
             purpose: 'any maskable',
           },
           {
-            src: '/pwa-512.png',
+            src: '/promptgalerix-logo.svg',
             sizes: '512x512',
-            type: 'image/png',
+            type: 'image/svg+xml',
             purpose: 'any maskable',
           },
         ],
         screenshots: [
           {
-            src: '/pwa-512.png',
-            sizes: '512x512',
-            type: 'image/png',
+            src: '/promptgalerix-thumbnail.svg',
+            sizes: '1200x630',
+            type: 'image/svg+xml',
             // @ts-ignore - form_factor is valid PWA manifest field
             form_factor: 'wide',
           },

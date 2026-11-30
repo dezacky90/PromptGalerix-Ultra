@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07111f"/><stop offset="1" stop-color="#123a69"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1000" cy="-20" r="300" fill="#22d3ee" opacity=".12"/>
+  <circle cx="80" cy="650" r="250" fill="#2563eb" opacity=".16"/>
+  <path d="M215 112 236 207 331 228 236 249 215 344 194 249 99 228 194 207 215 112Z" fill="url(#glow)"/>
+  <path d="m340 150 9 39 39 9-39 9-9 39-9-39-39-9 39-9 9-39Z" fill="#fff" opacity=".95"/>
+  <text x="405" y="266" font-family="Arial,sans-serif" font-size="86" font-weight="800" letter-spacing="-4" fill="#fff">PromptGalerix</text>
+  <text x="410" y="330" font-family="Arial,sans-serif" font-size="30" fill="#b9d9f5">AI Prompt Library untuk idea yang lebih besar.</text>
+  <rect x="410" y="382" width="250" height="54" rx="27" fill="#fff" opacity=".95"/>
+  <text x="535" y="418" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#07111f">Cipta. Salin. Jana.</text>
+</svg>

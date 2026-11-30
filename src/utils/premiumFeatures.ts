@@ -15,7 +15,7 @@ export const PREMIUM_FEATURES: Record<PremiumFeature, PremiumFeatureConfig> = {
     name: 'Affiliate Program',
     description: 'Earn commission by referring new members',
     icon: 'DollarSign',
-    requiredTiers: ['free', 'basic', 'premium', 'lifetime', 'yearly', 'company'],
+    requiredTiers: ['basic', 'premium', 'lifetime', 'yearly', 'company'],
     comingSoon: false,
   },
   my_gallerix: {

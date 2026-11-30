@@ -4,7 +4,7 @@ export default function UserTableSkeleton({ rows = 10 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse"
+          className="bg-white rounded-xl border border-gray-100 p-4"
         >
           <div className="flex items-center gap-4">
             <div className="w-4 h-4 bg-gray-200 rounded"></div>

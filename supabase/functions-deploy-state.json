@@ -23,7 +23,7 @@
     },
     "stripe-checkout": {
       "hasChanged": false,
-      "hash": "e58d331a8f7bee4e986f25569ce17b68791e2b81eaa5bc533a2b3c2c8b0318b8"
+      "hash": "2af4e19e1dc83c8ab6186f9944f6eabac9e8bd626fa63801a34c52a8e775ba09"
     },
     "stripe-confirm": {
       "hasChanged": false,
@@ -32,6 +32,10 @@
     "stripe-webhook": {
       "hasChanged": false,
       "hash": "392c464dacc665327b28ca4c262163736fe508b915baaa51ccf5a7f852a14079"
+    },
+    "stripe-register": {
+      "hasChanged": false,
+      "hash": "9e22f88b32bbcb74291805b2c679787a1fc1c167bdad989378bd526c04bd369c"
     }
   }
 }

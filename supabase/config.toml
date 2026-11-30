@@ -17,10 +17,13 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.stripe-checkout]
-verify_jwt = true
+verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
 
 [functions.stripe-confirm]
 verify_jwt = true
+
+[functions.stripe-register]
+verify_jwt = false

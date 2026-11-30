@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Eye, EyeOff, ArrowRight, Phone, Check } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Phone, CreditCard } from 'lucide-react';
 import { AuthLayout, authInputClass, authLabelClass } from '../components/AuthLayout';
 import { captureReferralFromUrl, getPendingReferral, claimPendingReferral } from '../lib/referral';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { tr } from '../lib/i18n';
 import { SelectedPlanBanner } from '../components/SelectedPlanBanner';
-import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials, checkoutErrorMessage } from '../lib/planCheckout';
+import { getPendingPlan, setPendingPlan, clearPendingPlan, startPaidRegistration, checkoutErrorMessage } from '../lib/planCheckout';
 export function Register() {
   const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -17,7 +17,6 @@ export function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [plan, setPlan] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -32,7 +31,8 @@ export function Register() {
     }
     const qp = searchParams.get('plan');
     if (qp && qp !== 'free') setPendingPlan(qp);
-    setPlan(qp && qp !== 'free' ? qp : getPendingPlan());
+    if (qp === 'free') clearPendingPlan();
+    setPlan(qp === 'free' ? null : qp || getPendingPlan());
   }, [searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -62,9 +62,9 @@ export function Register() {
     setLoading(true);
 
     try {
-      const { error } = await signUp(email.trim(), password, fullName.trim(), phone.trim(), plan || undefined);
+      const { error } = await signUp(email.trim(), password, fullName.trim(), phone.trim(), 'free');
 
-      if (error && !(plan && error.code === 'user_already_exists')) {
+      if (error) {
         console.error('Registration error:', {
           message: error.message,
           status: error.status,
@@ -80,23 +80,7 @@ export function Register() {
         // Link this account to the affiliate (works now if signed in, otherwise on first login)
         if (referralCode) claimPendingReferral();
 
-        if (plan) {
-          // Paid plan chosen: go straight to Stripe checkout
-          setPaying(true);
-          try {
-            await checkoutWithCredentials(email.trim(), password, plan);
-            return;
-          } catch (err: any) {
-            setPaying(false);
-            setLoading(false);
-            setError(checkoutErrorMessage(err));
-            return;
-          }
-        }
-        setSuccess(true);
-        setTimeout(() => {
-          navigate('/login');
-        }, 2500);
+        navigate('/');
       }
     } catch (err: any) {
       console.error('Unexpected registration error:', err);
@@ -105,35 +89,26 @@ export function Register() {
     }
   }
 
-  if (paying) {
+  if (plan) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-6">
-        <div className="max-w-sm w-full text-center">
-          <span className="inline-block animate-spin rounded-full h-8 w-8 border-2 border-gray-200 border-t-gray-900 mb-5" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-1.5">{tr('Akaun berjaya dicipta')}</h2>
-          <p className="text-sm text-gray-500">{tr('Membawa anda ke halaman pembayaran selamat Stripe...')}</p>
+      <AuthLayout startAt={2} title={tr('Bayar dahulu, kemudian cipta akaun')} subtitle={tr('Akaun Basic dan Premium hanya dicipta selepas bayaran Stripe berjaya.')}>
+        <SelectedPlanBanner slug={plan} onClear={() => { clearPendingPlan(); setPlan(null); }} />
+        <div className="my-6 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed text-gray-700">
+          <CreditCard className="mb-3 h-6 w-6" />
+          {tr('1. Selesaikan bayaran kad di Stripe. 2. Tetapkan kata laluan dan cipta akaun. 3. Terus masuk dengan pakej anda.')}
         </div>
-      </div>
-    );
-  }
-
-  if (success) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-6">
-        <div className="max-w-sm w-full text-center">
-          <span className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-5">
-            <Check size={26} className="text-emerald-600" strokeWidth={2.5} />
-          </span>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-2">{tr('Akaun berjaya dicipta')}</h2>
-          <p className="text-sm text-gray-500 mb-6">
-            {tr('Selamat datang ke PromptGalerix. Akaun anda sedang menunggu kelulusan, dan anda akan terima emel bila diluluskan.')}
-          </p>
-          <p className="inline-flex items-center gap-2 text-sm text-gray-500">
-            <span className="inline-block animate-spin rounded-full h-4 w-4 border-2 border-gray-200 border-t-gray-700" />
-            {tr('Membawa anda ke page log masuk...')}
-          </p>
-        </div>
-      </div>
+        {searchParams.get('canceled') === '1' && <p className="mb-4 text-sm text-amber-700">{tr('Bayaran dibatalkan. Akaun belum dicipta.')}</p>}
+        {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+        <button disabled={paying} onClick={async () => {
+          setError(''); setPaying(true);
+          try { await startPaidRegistration(plan); }
+          catch (error) { setError(checkoutErrorMessage(error)); setPaying(false); }
+        }} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gray-900 text-sm font-medium text-white disabled:opacity-60">
+          {paying ? tr('Membuka Stripe...') : tr('Teruskan ke pembayaran Stripe')} <ArrowRight size={16} />
+        </button>
+        <p className="mt-6 text-center text-sm text-gray-500">{tr('Sudah ada akaun?')} <button onClick={() => navigate(`/login?plan=${encodeURIComponent(plan)}`)} className="font-medium text-gray-900">{tr('Log masuk')}</button></p>
+        <button onClick={() => { clearPendingPlan(); navigate('/register?plan=free'); }} className="mt-4 w-full text-center text-sm text-gray-700 underline">{tr('Daftar pakej Free tanpa bayaran')}</button>
+      </AuthLayout>
     );
   }
 
@@ -141,10 +116,9 @@ export function Register() {
     <AuthLayout
       startAt={2}
       title={tr('Daftar akaun')}
-      subtitle={<>{plan ? tr('Cipta akaun, kemudian terus ke pembayaran.') : tr('Percuma. Akses ribuan prompt AI dan kelas video.')}</>}
+      subtitle={tr('Daftar percuma dan terus masuk dengan akses pakej Free.')}
       footer={<>{tr('Dengan mendaftar, anda bersetuju dengan Terma Perkhidmatan dan Dasar Privasi kami.')}</>}
     >
-      {plan && <SelectedPlanBanner slug={plan} onClear={() => { clearPendingPlan(); setPlan(null); }} />}
       {referralCode && (
         <div className="mb-5 rounded-xl bg-emerald-50 border border-emerald-100 px-3.5 py-2.5 text-[13px] text-emerald-800">
           {tr('Anda mendaftar melalui pautan rujukan rakan anda.')}
@@ -212,7 +186,7 @@ export function Register() {
             </>
           ) : (
             <>
-              {plan ? tr('Daftar & teruskan bayaran') : tr('Daftar sekarang')} <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+              {tr('Daftar sekarang')} <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
             </>
           )}
         </button>
@@ -220,7 +194,7 @@ export function Register() {
 
       <p className="text-sm text-gray-500 text-center mt-6">
         {tr('Sudah ada akaun?')}{' '}
-        <button onClick={() => navigate(plan ? `/login?plan=${encodeURIComponent(plan)}` : '/login')} className="font-medium text-gray-900 hover:underline underline-offset-4">
+        <button onClick={() => navigate('/login')} className="font-medium text-gray-900 hover:underline underline-offset-4">
           {tr('Log masuk')}
         </button>
       </p>

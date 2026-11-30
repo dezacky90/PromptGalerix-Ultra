@@ -20,7 +20,7 @@ const stripeProductIds: Record<string, string> = {
 function corsResponse(body: string | object | null, status = 200) {
   const headers = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
   };
 
@@ -75,6 +75,29 @@ Deno.serve(async (req) => {
 
     if (error) {
       return corsResponse({ error }, 400);
+    }
+
+    if (body.guest_signup === true) {
+      if (!tierForCheckout || !['basic', 'premium'].includes(tierForCheckout.slug) || mode !== 'subscription') {
+        return corsResponse({ error: 'Plan unavailable' }, 400);
+      }
+      const claimToken = crypto.randomUUID() + crypto.randomUUID();
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(claimToken));
+      const tokenHash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription', payment_method_types: ['card'],
+        line_items: [{ price: price_id, quantity: 1 }], success_url, cancel_url,
+        metadata: { guest_signup: 'true', tier_id: tierForCheckout.id, tier_slug: tierForCheckout.slug, price_id },
+        subscription_data: { metadata: { tier_id: tierForCheckout.id, tier_slug: tierForCheckout.slug } },
+      });
+      const { error: saveError } = await supabase.from('paid_signup_checkouts').insert({
+        session_id: session.id, token_hash: tokenHash, tier_id: tierForCheckout.id,
+      });
+      if (saveError) {
+        await stripe.checkout.sessions.expire(session.id);
+        throw saveError;
+      }
+      return corsResponse({ sessionId: session.id, url: session.url, claimToken });
     }
 
     const authHeader = req.headers.get('Authorization');
@@ -287,13 +310,16 @@ async function resolveTierPrice(slug: string): Promise<
   if (tier.stripe_price_id) {
     try {
       const existing = await stripe.prices.retrieve(tier.stripe_price_id);
-      productId = typeof existing.product === 'string' ? existing.product : existing.product?.id ?? null;
+      const existingProductId = typeof existing.product === 'string' ? existing.product : existing.product?.id ?? null;
+      productId = productId ?? existingProductId;
       const matches =
-        existing.active &&
+        existingProductId === productId && existing.active &&
         existing.currency === 'myr' &&
         existing.unit_amount === amount &&
         (mode === 'subscription' ? existing.recurring?.interval === 'month' : !existing.recurring);
       if (matches) {
+        const { error: mappingError } = await supabase.from('stripe_price_to_tier').upsert({ stripe_price_id: existing.id, tier_id: tier.id }, { onConflict: 'stripe_price_id' });
+        if (mappingError) throw mappingError;
         return { priceId: existing.id, mode, tier: { id: tier.id, slug: tier.slug, name: tier.name } };
       }
     } catch (e) {
@@ -320,8 +346,10 @@ async function resolveTierPrice(slug: string): Promise<
 
   // Save it, and keep the mapping so the webhook can find the tier for this price.
   // Old prices stay in stripe_price_to_tier so existing subscribers keep working.
-  await supabase.from('membership_tiers').update({ stripe_price_id: price.id }).eq('id', tier.id);
-  await supabase.from('stripe_price_to_tier').upsert({ stripe_price_id: price.id, tier_id: tier.id }, { onConflict: 'stripe_price_id' });
+  const { error: priceSaveError } = await supabase.from('membership_tiers').update({ stripe_price_id: price.id }).eq('id', tier.id);
+  if (priceSaveError) throw priceSaveError;
+  const { error: mappingError } = await supabase.from('stripe_price_to_tier').upsert({ stripe_price_id: price.id, tier_id: tier.id }, { onConflict: 'stripe_price_id' });
+  if (mappingError) throw mappingError;
 
   return { priceId: price.id, mode, tier: { id: tier.id, slug: tier.slug, name: tier.name } };
 }

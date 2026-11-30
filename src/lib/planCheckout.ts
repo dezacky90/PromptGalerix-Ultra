@@ -42,6 +42,21 @@ function appUrl(path: string) {
   return hash.startsWith('#/') ? `${origin}${pathname}#${path}` : `${origin}${path}`;
 }
 
+export async function startPaidRegistration(slug: string): Promise<void> {
+  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
+    method: 'POST',
+    headers: { Apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guest_signup: true, tier_slug: slug,
+      success_url: appUrl('/paid-registration?session_id={CHECKOUT_SESSION_ID}'),
+      cancel_url: appUrl(`/register?plan=${encodeURIComponent(slug)}&canceled=1`),
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || typeof data.url !== 'string' || typeof data.claimToken !== 'string') throw new Error(data.error || 'CHECKOUT_FAILED');
+  sessionStorage.setItem('pg_paid_signup', JSON.stringify({ sessionId: data.sessionId, claimToken: data.claimToken }));
+  window.location.assign(data.url);
+}
+
 type CheckoutOptions = { returnTo: 'membership' | 'login'; tierName?: string };
 
 /** Creates a Stripe Checkout session for a plan using the current session. Returns the Stripe URL. */

@@ -24,6 +24,7 @@ import { ProTools } from './pages/ProTools.tsx';
 import { Login } from './pages/Login.tsx';
 import { Register } from './pages/Register.tsx';
 import { CheckoutSuccess } from './pages/CheckoutSuccess.tsx';
+import { PaidRegistration } from './pages/PaidRegistration.tsx';
 import { AccountSettings } from './pages/AccountSettings.tsx';
 import { PromptDetail } from './pages/PromptDetail.tsx';
 import { PromptQRView } from './pages/PromptQRView.tsx';
@@ -69,6 +70,7 @@ createRoot(document.getElementById('root')!).render(
             </Route>
 
             <Route path="/checkout-success" element={<CheckoutSuccess />} />
+            <Route path="/paid-registration" element={<PaidRegistration />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin/register" element={<Navigate to="/admin/login" replace />} />
             <Route

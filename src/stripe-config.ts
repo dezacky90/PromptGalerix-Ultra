@@ -1,61 +1,37 @@
-export interface StripeProduct {
-  id: string;
-  priceId: string;
-  name: string;
-  description: string;
-  price: number;
-  currency: string;
-  currencySymbol: string;
-  mode: 'subscription' | 'payment';
-  interval: string;
-  features: string[];
-  popular?: boolean;
-}
-
-export const stripeProducts: StripeProduct[] = [
-  {
+export const STRIPE_PRODUCTS = {
+  basic: {
     id: 'prod_Vi5sv8ugrFFPUl',
     priceId: 'price_1UgfgNFAVpvw1YXS9I5KTVqG',
     name: 'Basic PromptGalerix',
-    description: 'Perfect for individuals getting started with AI prompts',
+    description: 'Get started with AI prompt generation and access to essential features.',
     price: 14.90,
-    currency: 'myr',
-    currencySymbol: 'MYR',
-    mode: 'subscription',
-    interval: 'month',
+    currency: 'MYR',
+    mode: 'subscription' as const,
     features: [
       'Access to basic prompt library',
-      'Save up to 50 prompts',
-      'Standard AI model support',
+      'Up to 50 saves per month',
+      'Standard AI models',
       'Community access',
-      'Monthly prompt updates',
     ],
   },
-  {
+  premium: {
     id: 'prod_Vi5sDRZ0TYpVP9',
     priceId: 'price_1UgfgoFAVpvw1YXShxQGRXWM',
     name: 'Premium PromptGalerix',
-    description: 'Unlock the full power of AI prompts for professionals',
+    description: 'Unlock the full power of PromptGalerix with unlimited access and advanced features.',
     price: 29.00,
-    currency: 'myr',
-    currencySymbol: 'MYR',
-    mode: 'subscription',
-    interval: 'month',
+    currency: 'MYR',
+    mode: 'subscription' as const,
     features: [
-      'Full access to premium prompt library',
-      'Unlimited prompt saves',
-      'All AI model support',
-      'Priority community access',
-      'Weekly exclusive prompts',
-      'Advanced analytics',
+      'Everything in Basic',
+      'Unlimited saves & uploads',
+      'Premium AI models access',
+      'Priority support',
       'Early access to new features',
+      'Advanced analytics',
     ],
-    popular: true,
+    isPopular: true,
   },
-];
+} as const;
 
-export const getProductByPriceId = (priceId: string): StripeProduct | undefined =>
-  stripeProducts.find((p) => p.priceId === priceId);
-
-export const getProductById = (id: string): StripeProduct | undefined =>
-  stripeProducts.find((p) => p.id === id);
+export type StripeProductKey = keyof typeof STRIPE_PRODUCTS;

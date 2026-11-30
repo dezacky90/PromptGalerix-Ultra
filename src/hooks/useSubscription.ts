@@ -1,25 +1,34 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { getProductByPriceId, StripeProduct } from '../stripe-config';
+import { STRIPE_PRODUCTS } from '../stripe-config';
 
-export interface SubscriptionState {
-  isLoading: boolean;
+export interface SubscriptionInfo {
   isActive: boolean;
-  product: StripeProduct | null;
+  planName: string | null;
   priceId: string | null;
   status: string | null;
   currentPeriodEnd: number | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+const EMPTY_SUBSCRIPTION: SubscriptionInfo = {
+  isActive: false,
+  planName: null,
+  priceId: null,
+  status: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+};
+
+function getPlanName(priceId: string | null): string | null {
+  if (!priceId) return null;
+  const product = Object.values(STRIPE_PRODUCTS).find((p) => p.priceId === priceId);
+  return product?.name ?? null;
 }
 
 export function useSubscription() {
-  const [state, setState] = useState<SubscriptionState>({
-    isLoading: true,
-    isActive: false,
-    product: null,
-    priceId: null,
-    status: null,
-    currentPeriodEnd: null,
-  });
+  const [subscription, setSubscription] = useState<SubscriptionInfo>(EMPTY_SUBSCRIPTION);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -28,38 +37,35 @@ export function useSubscription() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          if (mounted) setState((s) => ({ ...s, isLoading: false }));
+          if (mounted) { setSubscription(EMPTY_SUBSCRIPTION); setLoading(false); }
           return;
         }
 
         const { data, error } = await supabase
           .from('stripe_user_subscriptions')
-          .select('*')
+          .select('subscription_status, price_id, current_period_end, cancel_at_period_end')
           .maybeSingle();
 
         if (error || !data) {
-          if (mounted) setState((s) => ({ ...s, isLoading: false }));
+          if (mounted) { setSubscription(EMPTY_SUBSCRIPTION); setLoading(false); }
           return;
         }
 
-        const isActive =
-          data.subscription_status === 'active' ||
-          data.subscription_status === 'trialing';
-
-        const product = data.price_id ? getProductByPriceId(data.price_id) : null;
+        const isActive = data.subscription_status === 'active' || data.subscription_status === 'trialing';
 
         if (mounted) {
-          setState({
-            isLoading: false,
+          setSubscription({
             isActive,
-            product: isActive ? product ?? null : null,
-            priceId: data.price_id ?? null,
-            status: data.subscription_status ?? null,
-            currentPeriodEnd: data.current_period_end ?? null,
+            planName: getPlanName(data.price_id),
+            priceId: data.price_id,
+            status: data.subscription_status,
+            currentPeriodEnd: data.current_period_end,
+            cancelAtPeriodEnd: data.cancel_at_period_end ?? false,
           });
+          setLoading(false);
         }
       } catch {
-        if (mounted) setState((s) => ({ ...s, isLoading: false }));
+        if (mounted) { setSubscription(EMPTY_SUBSCRIPTION); setLoading(false); }
       }
     }
 
@@ -67,5 +73,5 @@ export function useSubscription() {
     return () => { mounted = false; };
   }, []);
 
-  return state;
+  return { subscription, loading };
 }

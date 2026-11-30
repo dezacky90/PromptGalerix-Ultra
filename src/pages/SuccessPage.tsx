@@ -1,96 +1,70 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { CheckCircle, ArrowRight, Sparkles, Crown } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
 
-export function SuccessPage() {
+export default function SuccessPage() {
+  const { subscription, loading } = useSubscription();
   const [dots, setDots] = useState('');
-  const { isLoading, isActive, product } = useSubscription();
 
-  // Animated dots while loading
   useEffect(() => {
-    if (!isLoading) return;
-    const interval = setInterval(() => {
-      setDots((d) => (d.length >= 3 ? '' : d + '.'));
-    }, 400);
-    return () => clearInterval(interval);
-  }, [isLoading]);
+    if (!loading) return;
+    const id = setInterval(() => setDots((d) => (d.length < 3 ? d + '.' : '')), 500);
+    return () => clearInterval(id);
+  }, [loading]);
 
-  const handleContinue = () => {
-    window.location.href = '/';
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-violet-400 mx-auto mb-4" />
-          <p className="text-slate-400 text-sm">Confirming your subscription{dots}</p>
-        </div>
-      </div>
-    );
-  }
+  const isPremium = subscription.priceId?.includes('gfgo');
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
-      {/* Background glow */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-emerald-600/8 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-violet-600/10 blur-2xl" />
-      </div>
-
-      <div className="relative max-w-md w-full text-center">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 flex items-center justify-center px-4">
+      <div className="max-w-md w-full text-center">
         {/* Success icon */}
-        <div className="flex justify-center mb-8">
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl scale-150" />
-            <div className="relative flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/15 border border-emerald-500/30">
-              <CheckCircle className="h-10 w-10 text-emerald-400" />
-            </div>
+        <div className="relative inline-flex mb-8">
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-xl shadow-green-200">
+            <CheckCircle className="w-12 h-12 text-white" strokeWidth={1.5} />
           </div>
+          <span className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shadow-md">
+            {isPremium ? <Crown className="w-4 h-4 text-white" /> : <Sparkles className="w-4 h-4 text-white" />}
+          </span>
         </div>
 
-        <h1 className="text-3xl font-bold text-white mb-3">
+        <h1 className="text-3xl font-bold text-gray-900 mb-3 tracking-tight">
           You're all set!
         </h1>
 
-        {isActive && product ? (
-          <p className="text-slate-400 mb-2">
-            Welcome to{' '}
-            <span className="text-white font-semibold">{product.name}</span>.
+        {loading ? (
+          <p className="text-gray-400 text-base mb-8">
+            Confirming your subscription{dots}
           </p>
+        ) : subscription.isActive && subscription.planName ? (
+          <>
+            <p className="text-gray-500 text-base mb-2">
+              Welcome to
+            </p>
+            <p className={`text-xl font-bold mb-6 ${isPremium ? 'text-indigo-600' : 'text-blue-600'}`}>
+              {subscription.planName}
+            </p>
+            <p className="text-gray-400 text-sm mb-8 leading-relaxed">
+              Your subscription is active. Enjoy all the features included in your plan.
+            </p>
+          </>
         ) : (
-          <p className="text-slate-400 mb-2">
-            Your payment was successful.
+          <p className="text-gray-500 text-base mb-8">
+            Your payment was successful. Your account will be updated shortly.
           </p>
         )}
 
-        <p className="text-slate-500 text-sm mb-10">
-          Your subscription is now active and ready to use.
-        </p>
-
-        {/* Plan details */}
-        {isActive && product && (
-          <div className="mb-8 rounded-xl border border-slate-700/50 bg-slate-900/60 p-5 text-left">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-slate-400">Plan</span>
-              <span className="text-sm font-semibold text-white">{product.name}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-400">Billing</span>
-              <span className="text-sm text-slate-300">
-                {product.currencySymbol} {product.price.toFixed(2)} / {product.interval}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <button
-          onClick={handleContinue}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-purple-500 px-6 py-3.5 text-sm font-semibold text-white hover:from-violet-400 hover:to-purple-400 transition-all duration-200 shadow-lg shadow-violet-500/25 active:scale-[0.98]"
+        {/* CTA */}
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 transition-all hover:gap-3 shadow-lg"
         >
-          Continue to App
-          <ArrowRight className="h-4 w-4" />
-        </button>
+          Go to Dashboard
+          <ArrowRight className="w-4 h-4" />
+        </a>
+
+        <p className="mt-6 text-xs text-gray-400">
+          A confirmation email has been sent by Stripe.
+        </p>
       </div>
     </div>
   );

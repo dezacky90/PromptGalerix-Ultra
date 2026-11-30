@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { getProductByPriceId, type StripeProduct } from '../stripe-config';
+import { getProductByPriceId, StripeProduct } from '../stripe-config';
 
-export type SubscriptionStatus = {
+export interface SubscriptionState {
+  isLoading: boolean;
   isActive: boolean;
   product: StripeProduct | null;
+  priceId: string | null;
   status: string | null;
-  loading: boolean;
-  error: string | null;
-};
+  currentPeriodEnd: number | null;
+}
 
-export function useSubscription(): SubscriptionStatus {
-  const [state, setState] = useState<SubscriptionStatus>({
+export function useSubscription() {
+  const [state, setState] = useState<SubscriptionState>({
+    isLoading: true,
     isActive: false,
     product: null,
+    priceId: null,
     status: null,
-    loading: true,
-    error: null,
+    currentPeriodEnd: null,
   });
 
   useEffect(() => {
@@ -26,36 +28,38 @@ export function useSubscription(): SubscriptionStatus {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          if (mounted) setState({ isActive: false, product: null, status: null, loading: false, error: null });
+          if (mounted) setState((s) => ({ ...s, isLoading: false }));
           return;
         }
 
         const { data, error } = await supabase
           .from('stripe_user_subscriptions')
-          .select('subscription_status, price_id')
+          .select('*')
           .maybeSingle();
 
-        if (error) throw error;
+        if (error || !data) {
+          if (mounted) setState((s) => ({ ...s, isLoading: false }));
+          return;
+        }
 
         const isActive =
-          data?.subscription_status === 'active' ||
-          data?.subscription_status === 'trialing';
+          data.subscription_status === 'active' ||
+          data.subscription_status === 'trialing';
 
-        const product = data?.price_id ? getProductByPriceId(data.price_id) ?? null : null;
+        const product = data.price_id ? getProductByPriceId(data.price_id) : null;
 
         if (mounted) {
           setState({
+            isLoading: false,
             isActive,
-            product,
-            status: data?.subscription_status ?? null,
-            loading: false,
-            error: null,
+            product: isActive ? product ?? null : null,
+            priceId: data.price_id ?? null,
+            status: data.subscription_status ?? null,
+            currentPeriodEnd: data.current_period_end ?? null,
           });
         }
-      } catch (err) {
-        if (mounted) {
-          setState((prev) => ({ ...prev, loading: false, error: (err as Error).message }));
-        }
+      } catch {
+        if (mounted) setState((s) => ({ ...s, isLoading: false }));
       }
     }
 

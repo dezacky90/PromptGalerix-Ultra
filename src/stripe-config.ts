@@ -1,4 +1,4 @@
-export type StripeProduct = {
+export interface StripeProduct {
   id: string;
   priceId: string;
   name: string;
@@ -7,24 +7,26 @@ export type StripeProduct = {
   currency: string;
   currencySymbol: string;
   mode: 'subscription' | 'payment';
+  interval: string;
   features: string[];
-  highlight?: boolean;
-};
+  popular?: boolean;
+}
 
-export const STRIPE_PRODUCTS: StripeProduct[] = [
+export const stripeProducts: StripeProduct[] = [
   {
     id: 'prod_Vi5sv8ugrFFPUl',
     priceId: 'price_1UgfgNFAVpvw1YXS9I5KTVqG',
     name: 'Basic PromptGalerix',
-    description: 'Everything you need to explore and use AI prompts effectively.',
-    price: 15.00,
+    description: 'Perfect for individuals getting started with AI prompts',
+    price: 14.90,
     currency: 'myr',
     currencySymbol: 'MYR',
     mode: 'subscription',
+    interval: 'month',
     features: [
-      'Access to curated prompt library',
+      'Access to basic prompt library',
       'Save up to 50 prompts',
-      'Basic AI model support',
+      'Standard AI model support',
       'Community access',
       'Monthly prompt updates',
     ],
@@ -33,24 +35,27 @@ export const STRIPE_PRODUCTS: StripeProduct[] = [
     id: 'prod_Vi5sDRZ0TYpVP9',
     priceId: 'price_1UgfgoFAVpvw1YXShxQGRXWM',
     name: 'Premium PromptGalerix',
-    description: 'Unlock the full power of AI prompts with unlimited access and exclusive features.',
+    description: 'Unlock the full power of AI prompts for professionals',
     price: 29.00,
     currency: 'myr',
     currencySymbol: 'MYR',
     mode: 'subscription',
-    highlight: true,
+    interval: 'month',
     features: [
+      'Full access to premium prompt library',
       'Unlimited prompt saves',
-      'All AI models supported',
-      'Priority prompt uploads',
-      'Contributor program access',
+      'All AI model support',
+      'Priority community access',
+      'Weekly exclusive prompts',
       'Advanced analytics',
       'Early access to new features',
-      'Dedicated support',
     ],
+    popular: true,
   },
 ];
 
-export function getProductByPriceId(priceId: string): StripeProduct | undefined {
-  return STRIPE_PRODUCTS.find((p) => p.priceId === priceId);
-}
+export const getProductByPriceId = (priceId: string): StripeProduct | undefined =>
+  stripeProducts.find((p) => p.priceId === priceId);
+
+export const getProductById = (id: string): StripeProduct | undefined =>
+  stripeProducts.find((p) => p.id === id);

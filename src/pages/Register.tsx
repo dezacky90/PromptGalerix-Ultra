@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { tr } from '../lib/i18n';
 import { SelectedPlanBanner } from '../components/SelectedPlanBanner';
-import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials } from '../lib/planCheckout';
+import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials, checkoutErrorMessage } from '../lib/planCheckout';
 export function Register() {
   const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -72,7 +72,9 @@ export function Register() {
           code: error.code
         });
 
-        setError(error.message || tr('Failed to create account. Please try again.'));
+        setError(error.code === 'weak_password'
+          ? tr('Kata laluan ini pernah terdedah dalam kebocoran data. Pilih kata laluan lain yang unik; minimum 6 aksara.')
+          : tr('Failed to create account. Please try again.'));
         setLoading(false);
       } else {
         // Link this account to the affiliate (works now if signed in, otherwise on first login)
@@ -87,11 +89,7 @@ export function Register() {
           } catch (err: any) {
             setPaying(false);
             setLoading(false);
-            if (err?.message === 'EMAIL_NOT_CONFIRMED') {
-              setError(tr('Akaun dicipta. Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.'));
-            } else {
-              setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
-            }
+            setError(checkoutErrorMessage(err));
             return;
           }
         }
@@ -102,7 +100,7 @@ export function Register() {
       }
     } catch (err: any) {
       console.error('Unexpected registration error:', err);
-      setError(err?.message || tr('An unexpected error occurred. Please try again later.'));
+      setError(tr('An unexpected error occurred. Please try again later.'));
       setLoading(false);
     }
   }
@@ -198,7 +196,7 @@ export function Register() {
             </button>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-gray-500">
-            {tr('Mesti sekurang-kurangnya 6 aksara. Tidak perlu huruf besar, nombor atau simbol khas.')}
+            {tr('Minimum 6 aksara. Gunakan kata laluan unik yang belum pernah terdedah dalam kebocoran data.')}
           </p>
         </div>
 

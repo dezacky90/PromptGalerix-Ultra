@@ -1,5 +1,13 @@
 import { supabase } from './supabase';
 import { createClient } from '@supabase/supabase-js';
+import { tr } from './i18n';
+
+export function checkoutErrorMessage(error: unknown): string {
+  const code = error instanceof Error ? error.message : '';
+  if (code === 'INVALID_CREDENTIALS') return tr('Emel atau kata laluan tidak sepadan. Gunakan kata laluan akaun asal untuk teruskan pembayaran.');
+  if (code === 'EMAIL_NOT_CONFIRMED') return tr('Sahkan emel anda dahulu, kemudian log masuk untuk teruskan bayaran.');
+  return tr('Pembayaran gagal dimulakan. Sila cuba lagi.');
+}
 
 /* Lets a visitor pick a paid plan on the sales page and pay straight away:
    choose plan → register (or log in) → Stripe checkout. New accounts are still
@@ -37,8 +45,7 @@ type CheckoutOptions = { returnTo: 'membership' | 'login'; tierName?: string };
 
 /** Creates a Stripe Checkout session for a plan using the current session. Returns the Stripe URL. */
 export async function createPlanCheckout(slug: string, opts: CheckoutOptions, accessToken?: string): Promise<string> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = accessToken || session?.access_token;
+  const token = accessToken || (await supabase.auth.getSession()).data.session?.access_token;
   if (!token) throw new Error('NOT_SIGNED_IN');
 
   const q = `tier_slug=${encodeURIComponent(slug)}${opts.tierName ? `&tier_name=${encodeURIComponent(opts.tierName)}` : ''}`;
@@ -47,7 +54,7 @@ export async function createPlanCheckout(slug: string, opts: CheckoutOptions, ac
 
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, Apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ tier_slug: slug, success_url, cancel_url }),
   });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
@@ -66,8 +73,9 @@ export async function checkoutWithCredentials(email: string, password: string, s
   await supabase.auth.signOut();
   const { data, error } = await checkoutAuth.auth.signInWithPassword({ email, password });
   if (error) {
-    if (/confirm/i.test(error.message)) throw new Error('EMAIL_NOT_CONFIRMED');
-    throw error;
+    if (error.code === 'email_not_confirmed') throw new Error('EMAIL_NOT_CONFIRMED');
+    if (error.code === 'invalid_credentials') throw new Error('INVALID_CREDENTIALS');
+    throw new Error('CHECKOUT_AUTH_FAILED');
   }
   try {
     const { error: paymentStatusError } = await checkoutAuth.rpc('mark_user_payment_pending', {

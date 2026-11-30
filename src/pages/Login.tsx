@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { tr } from '../lib/i18n';
 import { SelectedPlanBanner } from '../components/SelectedPlanBanner';
-import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials } from '../lib/planCheckout';
+import { getPendingPlan, setPendingPlan, clearPendingPlan, checkoutWithCredentials, checkoutErrorMessage } from '../lib/planCheckout';
 export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,8 +52,8 @@ export function Login() {
     if (plan && !paymentReturn) {
       try {
         await checkoutWithCredentials(email, password, plan);
-      } catch {
-        setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
+      } catch (error) {
+        setError(checkoutErrorMessage(error));
         setLoading(false);
       }
       return;
@@ -74,8 +74,8 @@ export function Login() {
           try {
             await checkoutWithCredentials(email, password, plan);
             return;
-          } catch {
-            setError(tr('Pembayaran gagal dimulakan. Sila cuba lagi.'));
+          } catch (error) {
+            setError(checkoutErrorMessage(error));
             setLoading(false);
             return;
           }

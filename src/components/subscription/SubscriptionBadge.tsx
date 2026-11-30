@@ -1,33 +1,38 @@
 import React from 'react';
-import { Crown, Sparkles } from 'lucide-react';
+import { Zap, Crown } from 'lucide-react';
 import { useSubscription } from '../../hooks/useSubscription';
 
 interface SubscriptionBadgeProps {
-  className?: string;
+  userId?: string;
   compact?: boolean;
 }
 
-export function SubscriptionBadge({ className = '', compact = false }: SubscriptionBadgeProps) {
-  const { isLoading, isActive, product } = useSubscription();
+export default function SubscriptionBadge({ userId, compact = false }: SubscriptionBadgeProps) {
+  const { loading, active, product } = useSubscription(userId);
 
-  if (isLoading || !isActive || !product) return null;
+  if (loading || !userId) return null;
+
+  if (!active || !product) {
+    if (compact) return null;
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+        Free
+      </span>
+    );
+  }
 
   const isPremium = product.price >= 29;
 
   return (
-    <div
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
         isPremium
-          ? 'bg-gradient-to-r from-violet-500/20 to-purple-500/20 border border-violet-500/30 text-violet-300'
-          : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border border-blue-500/30 text-blue-300'
-      } ${className}`}
+          ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30'
+          : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/30'
+      }`}
     >
-      {isPremium ? (
-        <Crown className="h-3 w-3 flex-shrink-0" />
-      ) : (
-        <Sparkles className="h-3 w-3 flex-shrink-0" />
-      )}
-      {!compact && <span>{product.name}</span>}
-    </div>
+      {isPremium ? <Crown className="w-3 h-3" /> : <Zap className="w-3 h-3" />}
+      {compact ? (isPremium ? 'Premium' : 'Basic') : product.name}
+    </span>
   );
 }

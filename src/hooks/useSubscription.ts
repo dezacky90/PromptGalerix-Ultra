@@ -1,75 +1,63 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { getProductByPriceId, StripeProduct } from '../stripe-config';
+import { getProductByPriceId, type StripeProduct } from '../stripe-config';
 
 interface SubscriptionState {
-  isLoading: boolean;
-  isActive: boolean;
+  loading: boolean;
+  active: boolean;
   product: StripeProduct | null;
   status: string | null;
   priceId: string | null;
 }
 
-export function useSubscription(): SubscriptionState {
+export function useSubscription(userId?: string) {
   const [state, setState] = useState<SubscriptionState>({
-    isLoading: true,
-    isActive: false,
+    loading: true,
+    active: false,
     product: null,
     status: null,
     priceId: null,
   });
 
   useEffect(() => {
-    let mounted = true;
+    if (!userId) {
+      setState({ loading: false, active: false, product: null, status: null, priceId: null });
+      return;
+    }
 
     async function fetchSubscription() {
+      setState((prev) => ({ ...prev, loading: true }));
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (!user) {
-          if (mounted) setState({ isLoading: false, isActive: false, product: null, status: null, priceId: null });
-          return;
-        }
-
         const { data, error } = await supabase
           .from('stripe_user_subscriptions')
           .select('subscription_status, price_id')
           .maybeSingle();
 
         if (error || !data) {
-          if (mounted) setState({ isLoading: false, isActive: false, product: null, status: null, priceId: null });
+          setState({ loading: false, active: false, product: null, status: null, priceId: null });
           return;
         }
 
-        const activeStatuses = ['active', 'trialing'];
-        const isActive = activeStatuses.includes(data.subscription_status ?? '');
-        const product = data.price_id ? getProductByPriceId(data.price_id) : null;
+        const isActive =
+          data.subscription_status === 'active' ||
+          data.subscription_status === 'trialing';
 
-        if (mounted) {
-          setState({
-            isLoading: false,
-            isActive,
-            product: isActive ? product : null,
-            status: data.subscription_status,
-            priceId: data.price_id,
-          });
-        }
+        const product = data.price_id ? getProductByPriceId(data.price_id) ?? null : null;
+
+        setState({
+          loading: false,
+          active: isActive,
+          product,
+          status: data.subscription_status,
+          priceId: data.price_id,
+        });
       } catch {
-        if (mounted) setState({ isLoading: false, isActive: false, product: null, status: null, priceId: null });
+        setState({ loading: false, active: false, product: null, status: null, priceId: null });
       }
     }
 
     fetchSubscription();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      fetchSubscription();
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+  }, [userId]);
 
   return state;
 }

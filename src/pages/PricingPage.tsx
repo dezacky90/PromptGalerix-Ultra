@@ -1,12 +1,31 @@
 import React from 'react';
-import { PricingPlans } from '../components/subscription/PricingPlans';
+import { useNavigate } from 'react-router-dom';
+import PricingSection from '../components/pricing/PricingSection';
+import { useSubscription } from '../hooks/useSubscription';
+import { supabase } from '../lib/supabase';
+import { useEffect, useState } from 'react';
 
-export function PricingPage() {
+export default function PricingPage() {
+  const navigate = useNavigate();
+  const [userId, setUserId] = useState<string | undefined>();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { priceId } = useSubscription(userId);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setUserId(session.user.id);
+        setIsAuthenticated(true);
+      }
+    });
+  }, []);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-violet-950/10 to-gray-950">
-      <PricingPlans
-        title="Upgrade Your Experience"
-        subtitle="Unlock the full potential of AI prompt management with a plan that fits your needs."
+    <div className="min-h-screen bg-white dark:bg-gray-950">
+      <PricingSection
+        currentPriceId={priceId}
+        isAuthenticated={isAuthenticated}
+        onAuthRequired={() => navigate('/login')}
       />
     </div>
   );

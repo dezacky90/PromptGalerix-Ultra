@@ -1,5 +1,3 @@
-export type StripeMode = 'subscription' | 'payment';
-
 export interface StripeProduct {
   id: string;
   priceId: string;
@@ -8,7 +6,7 @@ export interface StripeProduct {
   price: number;
   currency: string;
   currencySymbol: string;
-  mode: StripeMode;
+  mode: 'subscription' | 'payment';
   features: string[];
   highlighted?: boolean;
 }
@@ -18,37 +16,37 @@ export const STRIPE_PRODUCTS: StripeProduct[] = [
     id: 'prod_Vi5sv8ugrFFPUl',
     priceId: 'price_1UgfgNFAVpvw1YXS9I5KTVqG',
     name: 'Basic PromptGalerix',
-    description: 'Everything you need to get started with AI prompt management.',
+    description: 'Everything you need to explore and manage AI prompts.',
     price: 14.90,
     currency: 'myr',
     currencySymbol: 'MYR',
     mode: 'subscription',
     features: [
-      'Access to prompt library',
+      'Access to curated prompt library',
       'Save up to 50 prompts',
-      'Basic AI model support',
+      'Standard AI model support',
       'Community access',
-      'Monthly updates',
+      'Monthly prompt collections',
     ],
   },
   {
     id: 'prod_Vi5sDRZ0TYpVP9',
     priceId: 'price_1UgfgoFAVpvw1YXShxQGRXWM',
     name: 'Premium PromptGalerix',
-    description: 'Unlock the full power of AI prompts with premium features.',
+    description: 'Unlock the full power of AI prompt management and creation.',
     price: 29.00,
     currency: 'myr',
     currencySymbol: 'MYR',
     mode: 'subscription',
     highlighted: true,
     features: [
-      'Everything in Basic',
-      'Unlimited prompt saves',
-      'All AI model support',
-      'Priority support',
-      'Advanced analytics',
-      'Contributor access',
-      'Early feature access',
+      'Unlimited prompt library access',
+      'Save & organize unlimited prompts',
+      'All AI models supported',
+      'Priority community support',
+      'Early access to new features',
+      'Contributor program access',
+      'Advanced analytics dashboard',
     ],
   },
 ];

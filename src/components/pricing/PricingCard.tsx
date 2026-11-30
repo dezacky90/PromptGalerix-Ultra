@@ -1,83 +1,160 @@
-import React from 'react';
-import { Check, Loader2, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Loader2, Zap, Crown } from 'lucide-react';
 import type { StripeProduct } from '../../stripe-config';
+import { createCheckoutSession } from '../../lib/stripe';
 
-type PricingCardProps = {
+interface PricingCardProps {
   product: StripeProduct;
   isCurrentPlan?: boolean;
-  onSelect: (product: StripeProduct) => void;
-  loading?: boolean;
-};
+  isAuthenticated?: boolean;
+  onAuthRequired?: () => void;
+}
 
-export function PricingCard({ product, isCurrentPlan, onSelect, loading }: PricingCardProps) {
+export default function PricingCard({
+  product,
+  isCurrentPlan,
+  isAuthenticated,
+  onAuthRequired,
+}: PricingCardProps) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isPremium = product.highlighted;
+
+  async function handleSubscribe() {
+    if (!isAuthenticated) {
+      onAuthRequired?.();
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const { url } = await createCheckoutSession(product.priceId, product.mode);
+      window.location.href = url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setLoading(false);
+    }
+  }
+
   return (
     <div
       className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${
-        product.highlight
-          ? 'bg-gradient-to-b from-violet-600 to-indigo-700 text-white shadow-2xl shadow-violet-500/30 scale-105'
-          : 'bg-white text-gray-900 shadow-lg shadow-gray-200/60 border border-gray-100'
+        isPremium
+          ? 'bg-gradient-to-b from-gray-900 to-gray-950 border-2 border-amber-500/50 shadow-2xl shadow-amber-500/10 scale-[1.02]'
+          : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-lg hover:shadow-xl'
       }`}
     >
-      {product.highlight && (
+      {isPremium && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-1 text-xs font-semibold text-amber-900 shadow-md">
-            <Zap className="h-3 w-3" /> Most Popular
+          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/30">
+            <Crown className="w-3.5 h-3.5" />
+            Most Popular
           </span>
         </div>
       )}
 
       <div className="mb-6">
-        <h3 className={`text-lg font-semibold ${product.highlight ? 'text-white' : 'text-gray-900'}`}>
-          {product.name}
-        </h3>
-        <p className={`mt-1 text-sm leading-relaxed ${product.highlight ? 'text-violet-200' : 'text-gray-500'}`}>
+        <div className="flex items-center gap-2 mb-3">
+          <div
+            className={`p-2 rounded-xl ${
+              isPremium
+                ? 'bg-amber-500/20 text-amber-400'
+                : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+            }`}
+          >
+            {isPremium ? <Crown className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+          </div>
+          <h3
+            className={`text-lg font-bold ${
+              isPremium ? 'text-white' : 'text-gray-900 dark:text-white'
+            }`}
+          >
+            {product.name}
+          </h3>
+        </div>
+        <p
+          className={`text-sm leading-relaxed ${
+            isPremium ? 'text-gray-400' : 'text-gray-500 dark:text-gray-400'
+          }`}
+        >
           {product.description}
         </p>
       </div>
 
-      <div className="mb-8 flex items-end gap-1">
-        <span className={`text-sm font-medium ${product.highlight ? 'text-violet-200' : 'text-gray-500'}`}>
-          {product.currencySymbol}
-        </span>
-        <span className={`text-5xl font-bold tracking-tight ${product.highlight ? 'text-white' : 'text-gray-900'}`}>
-          {product.price.toFixed(0)}
-        </span>
-        <span className={`mb-1 text-sm ${product.highlight ? 'text-violet-200' : 'text-gray-400'}`}>/month</span>
+      <div className="mb-8">
+        <div className="flex items-baseline gap-1">
+          <span
+            className={`text-sm font-medium ${
+              isPremium ? 'text-gray-400' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
+            {product.currencySymbol}
+          </span>
+          <span
+            className={`text-5xl font-black tracking-tight ${
+              isPremium ? 'text-white' : 'text-gray-900 dark:text-white'
+            }`}
+          >
+            {product.price.toFixed(2)}
+          </span>
+        </div>
+        <p
+          className={`text-sm mt-1 ${
+            isPremium ? 'text-gray-500' : 'text-gray-400 dark:text-gray-500'
+          }`}
+        >
+          per month
+        </p>
       </div>
 
-      <ul className="mb-8 flex-1 space-y-3">
+      <ul className="flex-1 space-y-3 mb-8">
         {product.features.map((feature) => (
           <li key={feature} className="flex items-start gap-3">
-            <Check
-              className={`mt-0.5 h-4 w-4 shrink-0 ${product.highlight ? 'text-violet-200' : 'text-violet-500'}`}
-            />
-            <span className={`text-sm ${product.highlight ? 'text-violet-100' : 'text-gray-600'}`}>
+            <div
+              className={`mt-0.5 flex-shrink-0 rounded-full p-0.5 ${
+                isPremium ? 'bg-amber-500/20 text-amber-400' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" />
+            </div>
+            <span
+              className={`text-sm ${
+                isPremium ? 'text-gray-300' : 'text-gray-600 dark:text-gray-300'
+              }`}
+            >
               {feature}
             </span>
           </li>
         ))}
       </ul>
 
+      {error && (
+        <p className="text-red-500 text-xs mb-3 text-center">{error}</p>
+      )}
+
       <button
-        onClick={() => onSelect(product)}
+        onClick={handleSubscribe}
         disabled={loading || isCurrentPlan}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed ${
+        className={`w-full py-3.5 px-6 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed ${
           isCurrentPlan
-            ? product.highlight
-              ? 'bg-white/20 text-white/70'
-              : 'bg-gray-100 text-gray-400'
-            : product.highlight
-            ? 'bg-white text-violet-700 hover:bg-violet-50 shadow-md hover:shadow-lg active:scale-95'
-            : 'bg-violet-600 text-white hover:bg-violet-700 shadow-sm hover:shadow-md active:scale-95'
+            ? 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30 cursor-default'
+            : isPremium
+            ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-400 hover:to-orange-400 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0'
+            : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 hover:-translate-y-0.5 active:translate-y-0'
         }`}
       >
         {loading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" />
             Redirecting…
           </>
         ) : isCurrentPlan ? (
-          'Current Plan'
+          <>
+            <Check className="w-4 h-4" />
+            Current Plan
+          </>
         ) : (
           'Get Started'
         )}

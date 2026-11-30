@@ -1,53 +1,49 @@
-import React, { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
-import { STRIPE_PRODUCTS, type StripeProduct } from '../../stripe-config';
-import { useCheckout } from '../../hooks/useCheckout';
-import { useSubscription } from '../../hooks/useSubscription';
-import { PricingCard } from './PricingCard';
+import React from 'react';
+import { Sparkles } from 'lucide-react';
+import PricingCard from './PricingCard';
+import { STRIPE_PRODUCTS } from '../../stripe-config';
 
-export function PricingSection() {
-  const { startCheckout, loading, error } = useCheckout();
-  const { product: currentProduct, loading: subLoading } = useSubscription();
-  const [selectedPriceId, setSelectedPriceId] = useState<string | null>(null);
+interface PricingSectionProps {
+  currentPriceId?: string | null;
+  isAuthenticated?: boolean;
+  onAuthRequired?: () => void;
+}
 
-  async function handleSelect(product: StripeProduct) {
-    setSelectedPriceId(product.priceId);
-    await startCheckout({ priceId: product.priceId, mode: product.mode });
-  }
-
+export default function PricingSection({
+  currentPriceId,
+  isAuthenticated,
+  onAuthRequired,
+}: PricingSectionProps) {
   return (
-    <section className="py-16 px-4">
-      <div className="mx-auto max-w-4xl">
-        <div className="mb-12 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+    <section className="py-20 px-4">
+      <div className="max-w-5xl mx-auto">
+        <div className="text-center mb-14">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 text-sm font-medium mb-5">
+            <Sparkles className="w-4 h-4" />
             Simple, transparent pricing
+          </div>
+          <h2 className="text-4xl font-black text-gray-900 dark:text-white mb-4 tracking-tight">
+            Choose your plan
           </h2>
-          <p className="mt-4 text-lg text-gray-500">
-            Choose the plan that fits your creative workflow.
+          <p className="text-lg text-gray-500 dark:text-gray-400 max-w-xl mx-auto leading-relaxed">
+            Unlock the full potential of AI prompt management. Cancel anytime.
           </p>
         </div>
 
-        {error && (
-          <div className="mb-8 flex items-center gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
-          </div>
-        )}
-
-        <div className="grid gap-8 sm:grid-cols-2 items-start">
+        <div className="grid md:grid-cols-2 gap-8 items-center max-w-3xl mx-auto">
           {STRIPE_PRODUCTS.map((product) => (
             <PricingCard
-              key={product.id}
+              key={product.priceId}
               product={product}
-              isCurrentPlan={!subLoading && currentProduct?.priceId === product.priceId}
-              onSelect={handleSelect}
-              loading={loading && selectedPriceId === product.priceId}
+              isCurrentPlan={currentPriceId === product.priceId}
+              isAuthenticated={isAuthenticated}
+              onAuthRequired={onAuthRequired}
             />
           ))}
         </div>
 
-        <p className="mt-8 text-center text-xs text-gray-400">
-          Prices shown in Malaysian Ringgit (MYR). Cancel anytime.
+        <p className="text-center text-xs text-gray-400 dark:text-gray-600 mt-10">
+          Prices are in Malaysian Ringgit (MYR). Subscriptions renew monthly. Cancel anytime from your account settings.
         </p>
       </div>
     </section>

@@ -37,7 +37,11 @@ Deno.serve(async req => {
     if (subscription.status !== 'active') return respond({ confirmed: false });
     const priceId = subscription.items.data[0]?.price.id;
     if (!priceId || priceId !== checkout.metadata.price_id) return respond({ error: 'Invalid payment' }, 403);
-    if (password === undefined) return respond({ confirmed: true, email, tier_slug: checkout.metadata.tier_slug });
+    if (password === undefined) return respond({
+      confirmed: true, email, tier_slug: checkout.metadata.tier_slug,
+      full_name: checkout.customer_details?.name || '',
+      phone_number: checkout.customer_details?.phone || '',
+    });
     if (typeof password !== 'string' || password.length < 6 || password.length > 128 || typeof full_name !== 'string' || !full_name.trim() || full_name.length > 150 || typeof phone_number !== 'string' || !phone_number.trim() || phone_number.length > 40) return respond({ error: 'INVALID_DETAILS' }, 400);
     if (!claim.completed_at) {
       const { data: locked, error: lockError } = await db.from('paid_signup_checkouts').update({ processing_at: new Date().toISOString() }).eq('session_id', session_id).is('completed_at', null).or(`processing_at.is.null,processing_at.lt.${new Date(Date.now() - 120000).toISOString()}`).select('session_id').maybeSingle();

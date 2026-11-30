@@ -29,13 +29,13 @@
       "hasChanged": false,
       "hash": "96a444c1fc1738f19edb93632b0c75f54117806ce4f52d3465da1767fae65e02"
     },
+    "stripe-register": {
+      "hasChanged": false,
+      "hash": "928a9330730d9ffeb8e19e862ed5f982d9cf4785ac0c41d0e134d9da1023e3f8"
+    },
     "stripe-webhook": {
       "hasChanged": false,
       "hash": "392c464dacc665327b28ca4c262163736fe508b915baaa51ccf5a7f852a14079"
-    },
-    "stripe-register": {
-      "hasChanged": false,
-      "hash": "9e22f88b32bbcb74291805b2c679787a1fc1c167bdad989378bd526c04bd369c"
     }
   }
 }

@@ -97,6 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })();
     });
 
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
     const subscriptionChannel = supabase
       .channel('user-subscription-changes')
       .on(
@@ -115,7 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .subscribe();
 
     return () => {
-      subscription.unsubscribe();
       supabase.removeChannel(subscriptionChannel);
     };
   }, [user?.id]);
@@ -392,8 +396,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function refreshProfile() {
-    if (user) {
-      await fetchProfile(user.id);
+    const { data: { session: currentSession }, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (currentSession?.user) {
+      await fetchProfile(currentSession.user.id);
     }
   }
 

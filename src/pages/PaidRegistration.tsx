@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle, ArrowRight } from 'lucide-react';
+import { CheckCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { AuthLayout, authInputClass, authLabelClass } from '../components/AuthLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -11,7 +11,7 @@ import { tr } from '../lib/i18n';
 export function PaidRegistration() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [details, setDetails] = useState<{ email: string; tier: string } | null>(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -44,8 +44,10 @@ export function PaidRegistration() {
       try {
         const data = await request({}, controller.signal);
         if (controller.signal.aborted) return;
-        if (data.confirmed && typeof data.email === 'string') {
+        if (data.confirmed === true && typeof data.email === 'string' && typeof data.tier_slug === 'string') {
           setDetails({ email: data.email, tier: data.tier_slug });
+          setFullName(typeof data.full_name === 'string' ? data.full_name.slice(0, 150) : '');
+          setPhone(typeof data.phone_number === 'string' ? data.phone_number.slice(0, 40) : '');
         } else if (++count < 30) {
           timer = setTimeout(verify, 2000);
         } else {
@@ -68,8 +70,17 @@ export function PaidRegistration() {
     }
   }, [activated, user, navigate]);
 
+  useEffect(() => {
+    if (!activated || user) return;
+    const timer = setTimeout(() => {
+      setError(tr('Akaun telah dicipta tetapi log masuk belum selesai. Semak semula di sini tanpa membuat bayaran baharu.'));
+    }, 15000);
+    return () => clearTimeout(timer);
+  }, [activated, user]);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy || activated) return;
     setBusy(true); setError('');
     try {
       const data = await request({ password, full_name: fullName, phone_number: phone, referral_code: getPendingReferral() });
@@ -77,6 +88,7 @@ export function PaidRegistration() {
       const { error } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
       if (error) throw error;
       setActivated(true);
+      setPassword('');
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
       setError(code === 'PAYMENT_LINK_REQUIRED'
@@ -93,7 +105,12 @@ export function PaidRegistration() {
   return (
     <AuthLayout title={tr('Lengkapkan akaun selepas bayaran')} subtitle={tr('Bayaran disahkan oleh Stripe sebelum akaun berbayar diaktifkan.')}>
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-      {!details ? <div className="space-y-4 text-sm text-gray-600">
+      {activated ? <div role="status" className="space-y-4 text-sm text-emerald-800">
+        <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-4"><Loader2 size={24} className="shrink-0 animate-spin" /><span>{tr('Akaun telah dicipta. Log masuk sedang diselesaikan...')}</span></div>
+        {error && <button type="button" onClick={() => {
+          refreshProfile().catch(() => setError(tr('Log masuk belum dapat diselesaikan. Cuba semak semula tanpa membuat bayaran baharu.')));
+        }} className="rounded-xl bg-gray-900 px-4 py-3 text-white">{tr('Semak semula')}</button>}
+      </div> : !details ? <div className="space-y-4 text-sm text-gray-600">
         <p>{tr('Menyemak pembayaran Stripe...')}</p>
         {error && <button onClick={() => setAttempt(a => a + 1)} className="rounded-xl bg-gray-900 px-4 py-3 text-white">{tr('Semak semula')}</button>}
       </div> : <>

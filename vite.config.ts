@@ -43,6 +43,7 @@ const copyPublicPlugin = () => ({
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  assetsInclude: ['**/*.PNG'],
   plugins: [
     react(),
     VitePWA({

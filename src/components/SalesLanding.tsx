@@ -10,6 +10,11 @@ import fallback2 from '../assets/auth/purifier.webp';
 import fallback3 from '../assets/auth/jus.webp';
 import fallback4 from '../assets/auth/billboard.webp';
 import fallback5 from '../assets/auth/biskut.webp';
+import fashionShowcase from '../assets/Neutral_Studio_Fashion_Triptych_(1).png';
+import cerealShowcase from '../assets/372B886E-09BE-499D-AC65-DC50DF0E3F2D.PNG';
+import footballShowcase from '../assets/ChatGPT_Image_Sep_19,_2026,_08_36_24_PM.png';
+import footballDetail from '../assets/ChatGPT_Image_Sep_19,_2026,_08_36_10_PM.png';
+import footballHanger from '../assets/ChatGPT_Image_Sep_19,_2026,_08_36_31_PM.png';
 
 import { tr, trf } from '../lib/i18n';
 import { COPY_QUOTA, copyQuotaLabel } from '../lib/copyQuota';
@@ -27,6 +32,11 @@ const FALLBACK: Showcase[] = [
   { id: 'f3', title: tr('Jus Nenas'), image_url: fallback3, category: 'Product' },
   { id: 'f4', title: tr('Billboard Bakeri'), image_url: fallback4, category: 'Marketing' },
   { id: 'f5', title: tr('Biskut Terbang'), image_url: fallback5, category: 'Food' },
+  { id: 'f6', title: tr('Fashion Editorial Triptych'), image_url: fashionShowcase, category: 'Fashion' },
+  { id: 'f7', title: tr('Iklan Bijirin Strawberry'), image_url: cerealShowcase, category: 'Advertising' },
+  { id: 'f8', title: tr('Jersi Bola Sepak Premium'), image_url: footballShowcase, category: 'Fashion' },
+  { id: 'f9', title: tr('Detail Jersi Volta'), image_url: footballDetail, category: 'Product' },
+  { id: 'f10', title: tr('Jersi Di Studio'), image_url: footballHanger, category: 'Product' },
 ];
 
 const DEMO_PROMPTS = [

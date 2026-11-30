@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { X, Zap } from 'lucide-react';
 import { tr, trf } from '../lib/i18n';
+import posterImage from '../assets/auth/billboard.webp';
 
 interface CopyLimitModalProps {
   open: boolean;
@@ -29,13 +30,14 @@ export function CopyLimitModal({ open, onClose, used, limit, tierSlug }: CopyLim
         {/* Poster banner */}
         <div className="relative h-44 overflow-hidden">
           <img
-            src="/copy-limit-banner.webp"
+            src={posterImage}
             alt=""
             className="w-full h-full object-cover"
             draggable={false}
           />
           {/* gradient overlay so text sits above image */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/30 to-gray-950/10" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-gray-950/70 to-transparent" />
 
           {/* Close button */}
           <button

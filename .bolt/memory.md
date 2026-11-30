@@ -18,7 +18,9 @@
 - Authoritative global design instructions live in `.bolt/prompt` (beautiful, production-worthy, non-cookie-cutter).
 - CSV import modal includes a prominent "Muat turun templat CSV" button shown **before** file selection.
 - CSV template columns: `title`, `subtitle`, `content`, `category`, `tags`, `ai_model`, `created_by`, `is_locked`, `image_url`.
-- No additional visual design context inferred yet beyond stack defaults and `.bolt/prompt`.
+- **Loading states must be clean and static**: no shimmer, no pulse, no grey overlay. Use simple static placeholders.
+- Avoid full-page overlay pseudo-elements (`::after` with absolute positioning and no relative parent) — these create unintended grey layers covering the whole page.
+- Admin table loading uses static skeleton rows without animation.
 
 ## Decisions, constraints & rationale
 
@@ -30,13 +32,14 @@
 - Admin password policy simplified: minimum 6 characters only; no uppercase, number, or special symbol required. User prefers uncomplicated passwords.
 - Stripe integration must be preserved; do not remove its code.
 - Production builds verified passing after changes.
-- **Real Supabase tables confirmed**: `user_profiles`, `user_subscriptions`, `membership_tiers`. The UserManagement page now queries these directly and joins subscription packages per user, instead of a non-existent view `admin_user_profiles_with_membership`.
+- **Real Supabase tables confirmed**: `user_profiles`, `user_subscriptions`, `membership_tiers`. The UserManagement page queries these directly and joins subscription packages per user, instead of a non-existent view `admin_user_profiles_with_membership`.
 - RLS policies allow the anon-key client to SELECT all three user tables (`USING (true)` on profiles & subscriptions); admin reads work without service-role key.
+- User prefers clean, minimal UI with no unnecessary animation; grey overlays and shimmer effects removed per explicit request.
 
 ## Open questions & assumptions
 
-- White screen issues previously resolved: root cause was app crashing when Supabase connection config was missing/empty; and Users page querying a non-existent view.
+- White screen issues previously resolved: root cause was app crashing when Supabase connection config was missing/empty; Users page querying a non-existent view; and an absolute `::after` overlay creating a full-page grey layer.
 - Features requiring the database will not display data until Supabase env variables are configured.
 - Prompt data model inferred from CSV columns; exact prompt DB schema not yet confirmed.
 - `membership_tiers` schema (columns/relationships) not fully documented; joining logic assumes subscription rows link to tier metadata.
-- Full visual/design direction still open beyond `.bolt/prompt` defaults.
+- Full visual/design direction still open beyond `.bolt/prompt` defaults and the no-animation loading preference.

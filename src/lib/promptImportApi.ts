@@ -30,8 +30,9 @@ export async function ensureCategories(names: string[]): Promise<string[]> {
     if (have.has(name.toLowerCase())) continue;
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `kategori-${Date.now()}`;
     const { data: res, error } = await supabase.rpc('admin_insert_category', {
-      p_session_token: adminToken(), p_name: name, p_slug: slug, p_display_order: ++order,
+      p_session_token: adminToken(), p_name: name, p_slug: slug,
     });
+    order++;
     if (error || (res && res.success === false)) failed.push(name);
     else have.add(name.toLowerCase());
   }

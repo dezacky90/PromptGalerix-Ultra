@@ -8,11 +8,31 @@ export const SearchPage = memo(function SearchPage() {
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Prompt[]>([]);
+  const [savedPromptIds, setSavedPromptIds] = useState<Set<string>>(new Set());
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [popularTags, setPopularTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [hasFetchedTags, setHasFetchedTags] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedPromptIds(new Set());
+      return;
+    }
+
+    supabase
+      .from('user_saved_prompts')
+      .select('prompt_id')
+      .eq('user_id', user.id)
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Error fetching saved prompts:', error);
+          return;
+        }
+        setSavedPromptIds(new Set((data || []).map((item) => item.prompt_id)));
+      });
+  }, [user]);
 
   useEffect(() => {
     const saved = localStorage.getItem('recentSearches');
@@ -132,6 +152,15 @@ export const SearchPage = memo(function SearchPage() {
     setRecentSearches(updated);
     localStorage.setItem('recentSearches', JSON.stringify(updated));
   }
+
+  const handleSaveToggle = useCallback((id: string, isSaved: boolean) => {
+    setSavedPromptIds((prev) => {
+      const next = new Set(prev);
+      if (isSaved) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const handleCopy = useCallback((id: string) => {
     setSearchResults(prev =>
@@ -264,7 +293,8 @@ export const SearchPage = memo(function SearchPage() {
                     key={prompt.id}
                     prompt={prompt}
                     onCopy={handleCopy}
-                    size="medium"
+                    isSaved={savedPromptIds.has(prompt.id)}
+                    onSaveToggle={handleSaveToggle}
                   />
                 ))}
               </div>

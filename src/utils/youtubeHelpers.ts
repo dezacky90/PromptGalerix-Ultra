@@ -44,14 +44,19 @@ export function getYouTubeThumbnailUrl(videoId: string, quality: 'default' | 'hq
   return `https://img.youtube.com/vi/${videoId}/${qualityMap[quality]}.jpg`;
 }
 
-export function getYouTubeEmbedUrl(videoId: string, autoplay: boolean = false): string {
+export function getYouTubeEmbedUrl(videoId: string, autoplay: boolean = false, origin?: string): string {
   const params = new URLSearchParams({
     rel: '0',
     modestbranding: '1',
+    playsinline: '1',
   });
 
   if (autoplay) {
     params.set('autoplay', '1');
+  }
+
+  if (origin) {
+    params.set('origin', origin);
   }
 
   return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;

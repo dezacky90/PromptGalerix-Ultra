@@ -8,7 +8,7 @@ import { ContentLockConfirmModal } from '../components/ContentLockConfirmModal';
 import { supabase } from '../lib/supabase';
 import { getStoredSessionToken } from '../lib/adminAuth';
 import { tierName } from '../lib/tierAccess';
-import { extractYouTubeVideoId, getYouTubeThumbnailUrl, extractVimeoVideoId, getVimeoThumbnailUrl, isValidVideoUrl, getVideoType } from '../utils/youtubeHelpers';
+import { extractYouTubeVideoId, getYouTubeThumbnailUrl, extractVimeoVideoId, getVimeoThumbnailUrl, isValidVideoUrl, getVideoType, getYouTubeEmbedUrl, getVimeoEmbedUrl } from '../utils/youtubeHelpers';
 import { checkVimeoEmbedPermissions } from '../utils/vimeoHelpers';
 
 interface CourseSeries {
@@ -88,6 +88,7 @@ export function LearningManagement() {
   const [savingCourse, setSavingCourse] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [savingCat, setSavingCat] = useState(false);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -460,6 +461,7 @@ export function LearningManagement() {
     setShowCourseForm(false);
     setUploadedVideoUrl('');
     setUploadedThumbnailUrl('');
+    setPreviewPlaying(false);
   }
 
   function resetSeriesForm() {
@@ -515,6 +517,7 @@ export function LearningManagement() {
     setUploadedThumbnailUrl(course.video_thumbnail_url || '');
     setEditingCourse(course);
     setShowCourseForm(true);
+    setPreviewPlaying(false);
   }
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -884,11 +887,30 @@ export function LearningManagement() {
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-1.5">
                     <label className="block text-[13px] font-medium text-gray-700" htmlFor="lc-video">Video kursus</label>
+                    {previewPlaying && <button type="button" onClick={() => setPreviewPlaying(false)} className="text-[11px] font-medium text-gray-500 hover:text-gray-900">Berhenti pratonton</button>}
                     <span className="text-[11px] text-gray-400">Pautan YouTube/Vimeo atau fail</span>
                   </div>
                   <div className="rounded-2xl border border-gray-200 overflow-hidden focus-within:border-gray-400 focus-within:ring-4 focus-within:ring-gray-100 transition-shadow">
                     <div className="relative aspect-video sm:aspect-[2/1] lg:aspect-video bg-gray-100">
-                      {thumb ? (
+                      {previewPlaying && vType === 'youtube' && extractYouTubeVideoId(url) ? (
+                        <iframe
+                          src={getYouTubeEmbedUrl(extractYouTubeVideoId(url)!, true, window.location.origin)}
+                          title="Pratonton video"
+                          className="absolute inset-0 w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                          referrerPolicy="strict-origin-when-cross-origin"
+                        />
+                      ) : previewPlaying && vType === 'vimeo' && extractVimeoVideoId(url) ? (
+                        <iframe
+                          src={getVimeoEmbedUrl(extractVimeoVideoId(url)!, true)}
+                          title="Pratonton video"
+                          className="absolute inset-0 w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                          referrerPolicy="strict-origin-when-cross-origin"
+                        />
+                      ) : thumb ? (
                         <img src={thumb} alt="" className="absolute inset-0 w-full h-full object-cover" />
                       ) : (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-gray-400">
@@ -896,10 +918,15 @@ export function LearningManagement() {
                           <span className="text-xs">{uploadingVideo ? 'Memuat naik video...' : 'Pratonton muncul bila pautan ditampal'}</span>
                         </div>
                       )}
-                      {thumb && (
-                        <span className="absolute inset-0 flex items-center justify-center">
-                          <span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur flex items-center justify-center"><PlayCircle size={24} className="text-white" /></span>
-                        </span>
+                      {thumb && !previewPlaying && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewPlaying(true)}
+                          className="absolute inset-0 flex items-center justify-center group"
+                          aria-label="Main video"
+                        >
+                          <span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur flex items-center justify-center group-hover:bg-black/70 group-hover:scale-105 transition"><PlayCircle size={24} className="text-white" /></span>
+                        </button>
                       )}
                       <label className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-black/55 backdrop-blur text-xs font-medium text-white hover:bg-black/70 cursor-pointer">
                         {uploadingThumbnail ? <Loader2 size={13} className="animate-spin" /> : <ImageIcon size={13} />} {uploadedThumbnailUrl ? 'Tukar gambar' : 'Gambar sendiri'}
@@ -913,6 +940,7 @@ export function LearningManagement() {
                         onChange={(e) => {
                           setCourseForm({ ...courseForm, video_url: e.target.value });
                           setUploadedVideoUrl('');
+                          setPreviewPlaying(false);
                           if (uploadedThumbnailUrl && /ytimg|vumbnail|youtube/.test(uploadedThumbnailUrl)) setUploadedThumbnailUrl('');
                         }}
                         aria-label="Pautan video YouTube atau Vimeo"

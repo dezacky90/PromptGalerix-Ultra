@@ -1,9 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect } from 'react';
 import { tr, trf } from '../lib/i18n';
-
-/* Set to true only in the hosted preview, where embedded players are blocked. */
-const NO_EMBED = false;
+import { extractYouTubeVideoId, getYouTubeEmbedUrl } from '../utils/youtubeHelpers';
 import { X, ExternalLink } from 'lucide-react';
 import { extractVimeoHashFromUrl, getVimeoDirectUrl } from '../utils/vimeoHelpers';
 
@@ -12,24 +10,6 @@ interface VideoPlayerProps {
   thumbnailUrl?: string;
   title: string;
   onClose: () => void;
-}
-
-function extractYouTubeVideoId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
-    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
-    /m\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/,
-    /youtube-nocookie\.com\/embed\/([a-zA-Z0-9_-]{11})/,
-  ];
-
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match && match[1]) {
-      return match[1];
-    }
-  }
-  return null;
 }
 
 function extractVimeoVideoId(url: string): string | null {
@@ -46,19 +26,6 @@ function extractVimeoVideoId(url: string): string | null {
     }
   }
   return null;
-}
-
-function getYouTubeEmbedUrl(videoId: string): string {
-  // autoplay: the player only opens after the user taps Play, so browsers allow it.
-  // origin: YouTube refuses to play some embeds (error 153) when it cannot tell which site embeds it.
-  const params = new URLSearchParams({
-    rel: '0',
-    modestbranding: '1',
-    playsinline: '1',
-    autoplay: '1',
-    origin: window.location.origin,
-  });
-  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 }
 
 function getVimeoEmbedUrl(videoId: string, hash?: string): string {
@@ -82,7 +49,7 @@ export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
   const vimeoHash = extractVimeoHashFromUrl(videoUrl);
 
   const embedUrl = ytId
-    ? getYouTubeEmbedUrl(ytId)
+    ? getYouTubeEmbedUrl(ytId, true, window.location.origin)
     : vimeoId
       ? getVimeoEmbedUrl(vimeoId, vimeoHash ?? undefined)
       : null;
@@ -126,7 +93,7 @@ export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
         </div>
 
         <div className="relative rounded-2xl overflow-hidden bg-black aspect-video">
-          {embedUrl && !NO_EMBED ? (
+          {embedUrl ? (
             <iframe
               src={embedUrl}
               title={title}
@@ -139,9 +106,7 @@ export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
               <p className="text-white/70 text-sm max-w-sm">
-                {NO_EMBED && embedUrl
-                  ? tr('Pratonton ini tidak boleh memainkan video. Di laman sebenar, video dimainkan terus di sini.')
-                  : tr('Video ini tidak boleh dimainkan terus.')}
+                {tr('Video ini tidak dapat dimainkan dalam preview. Sila buka di YouTube atau Vimeo.')}
               </p>
               <button
                 onClick={openVideoDirectly}
@@ -153,7 +118,7 @@ export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
           )}
         </div>
 
-        {embedUrl && !NO_EMBED && (
+        {embedUrl && (
           <p className="mt-3 text-center text-[13px] text-white/50">
             {tr('Video tak keluar?')}{' '}
             <button onClick={openVideoDirectly} className="inline-flex items-center gap-1 text-white/80 hover:text-white underline underline-offset-4">

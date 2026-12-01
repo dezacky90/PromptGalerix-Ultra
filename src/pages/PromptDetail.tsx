@@ -16,7 +16,6 @@ export function PromptDetail() {
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [related, setRelated] = useState<Prompt[]>([]);
-  const [imgLoaded, setImgLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
 
@@ -51,7 +50,6 @@ export function PromptDetail() {
 
       setPrompt(data);
       setLoading(false);
-      setImgLoaded(false);
       setImageError(false);
       supabase
         .from('prompts')
@@ -214,17 +212,13 @@ export function PromptDetail() {
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-start">
           {/* Image */}
           <div className="lg:sticky lg:top-[76px]">
-            <div className={`relative overflow-hidden rounded-3xl bg-gray-100 ${imgLoaded && !imageError ? '' : 'aspect-[4/5] img-skeleton'}`}>
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-gray-100">
               {prompt.image_url && !imageError ? (
                 <img
                   src={prompt.image_url}
                   alt={prompt.title}
-                  onLoad={() => setImgLoaded(true)}
-                  onError={() => {
-                    setImageError(true);
-                    setImgLoaded(false);
-                  }}
-                  className="relative z-10 block w-full h-auto max-h-[78vh] object-contain mx-auto"
+                  onError={() => setImageError(true)}
+                  className="absolute inset-0 z-10 block w-full h-full object-cover"
                 />
               ) : (
                 <div className="absolute inset-0 flex min-h-[360px] flex-col items-center justify-center gap-3 px-6 text-center text-gray-400">

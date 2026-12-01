@@ -149,11 +149,13 @@
 }
 
 .image-loading {
-  background: #eef0f3;
+  background: linear-gradient(105deg, #eef0f3 20%, #f8f9fa 38%, #eef0f3 56%);
+  background-size: 220% 100%;
+  animation: imageLoadingSheen 1.6s ease-in-out infinite;
 }
 
 .image-loaded {
-  animation: imageReveal 0.4s ease-out forwards;
+  animation: imageReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes shimmer {
@@ -335,8 +337,17 @@ html {
 .masonry-grid.flex { column-count: initial; }
 .masonry-grid.flex .masonry-item { margin-bottom: 0; min-width: 0; display: block; }
 
-/* Image loading skeleton: static placeholder (no animation) */
-.img-skeleton { background: #eef0f3; }
+/* Image loading placeholder with a subtle progress cue */
+.img-skeleton {
+  background: linear-gradient(105deg, #eef0f3 20%, #f8f9fa 38%, #eef0f3 56%);
+  background-size: 220% 100%;
+  animation: imageLoadingSheen 1.6s ease-in-out infinite;
+}
+
+@keyframes imageLoadingSheen {
+  0% { background-position: 180% 0; }
+  100% { background-position: -20% 0; }
+}
 
 /* ── Sales landing (guest home) ── */
 .sl-root { font-feature-settings: 'ss01'; }
@@ -481,7 +492,11 @@ html.dark .text-amber-700, html.dark .text-amber-800 { color: #fcd34d; }
 html.dark .text-red-700, html.dark .text-red-800 { color: #fca5a5; }
 
 /* skeletons & shadows */
-html.dark .img-skeleton { background: #1a1d22; }
+html.dark .image-loading,
+html.dark .img-skeleton {
+  background: linear-gradient(105deg, #1a1d22 20%, #252a31 38%, #1a1d22 56%);
+  background-size: 220% 100%;
+}
 html.dark .shadow-sm, html.dark .shadow-lg, html.dark .shadow-xl { --tw-shadow-color: rgba(0, 0, 0, 0.5); }
 
 /* smooth switch */

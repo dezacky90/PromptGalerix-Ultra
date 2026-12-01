@@ -402,7 +402,7 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
             alt={prompt.title}
             className={`w-full object-cover pointer-events-none transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02] ${
               imageLoaded
-                ? 'relative h-auto opacity-100 scale-100'
+                ? 'relative h-auto opacity-100 scale-100 image-loaded'
                 : 'absolute inset-0 h-full opacity-0 scale-[1.02]'
             }`}
             loading="lazy"

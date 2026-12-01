@@ -79,7 +79,7 @@ export default function AdminContributorMonitor() {
     }
     const [ovRes, subRes] = await Promise.all([
       supabase.rpc('admin_get_contributor_overview', { p_session_token: token }),
-      supabase.rpc('admin_get_contributor_submissions', { p_session_token: token, p_status_filter: null }),
+      supabase.rpc('admin_get_contributor_submissions', { p_session_token: token, p_status: null }),
     ]);
     const ov = typeof ovRes.data === 'string' ? JSON.parse(ovRes.data) : ovRes.data;
     if (ovRes.error || !ov || ov.success === false) {

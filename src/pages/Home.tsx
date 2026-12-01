@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo, memo, useRef } from 'react';
 import { Sparkles, Search, X, Zap, Crown, ArrowRight, Lock, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, Prompt } from '../lib/supabase';
-import { PROMPTS_CACHE_KEY, PROMPTS_CACHE_TS_KEY, PROMPTS_INVALIDATED, sharedMemoryPrompts, sharedMemoryFetchedAt, setSharedMemoryPrompts, resetSharedMemoryPrompts } from '../lib/promptsCache';
+import { PROMPTS_CACHE_KEY, PROMPTS_CACHE_TS_KEY, PROMPTS_INVALIDATED } from '../lib/promptsCache';
 import { PromptCard } from '../components/PromptCard';
 import { CategoryFilter } from '../components/CategoryFilter';
 import { SkeletonGrid } from '../components/SkeletonCard';
@@ -18,14 +18,17 @@ const CACHE_KEY = PROMPTS_CACHE_KEY;
 const CACHE_TIMESTAMP_KEY = PROMPTS_CACHE_TS_KEY;
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
-// fetchInProgress deduplicates concurrent requests within this module
+// Module-level in-memory store so data survives component remounts
+let memoryPrompts: Prompt[] | null = null;
+let memoryFetchedAt = 0;
 let fetchInProgress: Promise<Prompt[] | null> | null = null;
 const PAGE_SIZE = 1000; // Supabase returns at most 1,000 rows per request
 
 // Forget the in-memory copy when an admin changes prompts (this tab or another tab)
 if (typeof window !== 'undefined') {
-  window.addEventListener(PROMPTS_INVALIDATED, resetSharedMemoryPrompts);
-  window.addEventListener('storage', (e) => { if (e.key === 'pg_prompts_changed') resetSharedMemoryPrompts(); });
+  const reset = () => { memoryPrompts = null; memoryFetchedAt = 0; };
+  window.addEventListener(PROMPTS_INVALIDATED, reset);
+  window.addEventListener('storage', (e) => { if (e.key === 'pg_prompts_changed') reset(); });
 }
 
 /** Loads every prompt in pages and exposes the first page immediately. */
@@ -62,8 +65,8 @@ async function cacheLooksStale(cached: Prompt[]): Promise<boolean> {
 }
 
 function getInitialPrompts(): { prompts: Prompt[]; fromCache: boolean } {
-  if (sharedMemoryPrompts && sharedMemoryPrompts.length > 0) {
-    return { prompts: sharedMemoryPrompts, fromCache: true };
+  if (memoryPrompts && memoryPrompts.length > 0) {
+    return { prompts: memoryPrompts, fromCache: true };
   }
   try {
     const cachedData = localStorage.getItem(CACHE_KEY);
@@ -72,7 +75,8 @@ function getInitialPrompts(): { prompts: Prompt[]; fromCache: boolean } {
       const timestamp = parseInt(cachedTimestamp, 10);
       if (Date.now() - timestamp < CACHE_TTL) {
         const parsed = JSON.parse(cachedData);
-        setSharedMemoryPrompts(parsed, timestamp);
+        memoryPrompts = parsed;
+        memoryFetchedAt = timestamp;
         return { prompts: parsed, fromCache: true };
       }
     }
@@ -115,9 +119,9 @@ export const Home = memo(function Home() {
     hasFetched.current = true;
 
     // Show the cached copy straight away, then make sure it is still current.
-    if (sharedMemoryPrompts && sharedMemoryPrompts.length > 0) {
+    if (memoryPrompts && memoryPrompts.length > 0) {
       setLoading(false);
-      cacheLooksStale(sharedMemoryPrompts).then((stale) => { if (stale) fetchAllPrompts(); });
+      cacheLooksStale(memoryPrompts).then((stale) => { if (stale) fetchAllPrompts(); });
       return;
     }
 
@@ -184,7 +188,7 @@ export const Home = memo(function Home() {
             const updated = prev.map((p) =>
               p.id === payload.new.id ? (payload.new as Prompt) : p
             );
-            setSharedMemoryPrompts(updated, sharedMemoryFetchedAt);
+            memoryPrompts = updated;
             return updated;
           });
         }
@@ -200,7 +204,7 @@ export const Home = memo(function Home() {
           setAllPrompts((prev) => {
             if (prev.some((p) => p.id === (payload.new as Prompt).id)) return prev;
             const updated = [payload.new as Prompt, ...prev];
-            setSharedMemoryPrompts(updated, sharedMemoryFetchedAt);
+            memoryPrompts = updated;
             return updated;
           });
         }
@@ -215,7 +219,7 @@ export const Home = memo(function Home() {
         (payload) => {
           setAllPrompts((prev) => {
             const updated = prev.filter((p) => p.id !== payload.old.id);
-            setSharedMemoryPrompts(updated, sharedMemoryFetchedAt);
+            memoryPrompts = updated;
             return updated;
           });
         }
@@ -246,11 +250,11 @@ export const Home = memo(function Home() {
         });
 
         if (data) {
-          const fetchedAt = Date.now();
-          setSharedMemoryPrompts(data, fetchedAt);
+          memoryPrompts = data;
+          memoryFetchedAt = Date.now();
           try {
             localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-            localStorage.setItem(CACHE_TIMESTAMP_KEY, fetchedAt.toString());
+            localStorage.setItem(CACHE_TIMESTAMP_KEY, memoryFetchedAt.toString());
           } catch { /* ignore quota errors */ }
           return data;
         }

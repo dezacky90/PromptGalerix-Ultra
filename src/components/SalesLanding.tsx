@@ -39,8 +39,6 @@ const FALLBACK: Showcase[] = [
   { id: 'f10', title: tr('Jersi Di Studio'), image_url: footballHanger, category: 'Product' },
 ];
 
-const LOCAL_FALLBACKS = [fallback1, fallback2, fallback3, fallback4, fallback5];
-
 const DEMO_PROMPTS = [
   'Professional food photography of roti canai with chicken curry, rustic wooden table, warm cinematic light, steam rising, 85mm, ultra detailed --ar 4:5',
   'Cinematic product poster, giant air purifier standing in a stormy landscape, dramatic rain, tagline "Purify the storm", 8k commercial style',
@@ -146,60 +144,14 @@ function TypingPromptCard({ prompts }: { prompts: string[] }) {
   );
 }
 
-function ShowcaseImage({
-  src,
-  alt,
-  fallback,
-  className,
-  loading = 'lazy',
-}: {
-  src: string;
-  alt: string;
-  fallback: string;
-  className: string;
-  loading?: 'eager' | 'lazy';
-}) {
-  const [displaySrc, setDisplaySrc] = useState(src);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setDisplaySrc(src);
-    setLoaded(false);
-  }, [src]);
-
-  return (
-    <>
-      <img src={fallback} alt="" aria-hidden className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-0' : 'opacity-100'}`} />
-      <img
-        src={displaySrc}
-        alt={alt}
-        loading={loading}
-        decoding="async"
-        onLoad={() => setLoaded(true)}
-        onError={() => {
-          if (displaySrc !== fallback) setDisplaySrc(fallback);
-          else setLoaded(true);
-        }}
-        className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-      />
-    </>
-  );
-}
-
 function ImageColumn({ items, duration, reverse }: { items: Showcase[]; duration: number; reverse?: boolean }) {
   const doubled = [...items, ...items];
   return (
     <div className="relative overflow-hidden h-full">
       <div className={`flex flex-col gap-3 ${reverse ? 'sl-marquee-down' : 'sl-marquee-up'}`} style={{ animationDuration: `${duration}s` }}>
         {doubled.map((p, i) => (
-          <div key={`${p.id}-${i}`} className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-white/5 ring-1 ring-white/10">
-            <ShowcaseImage
-              src={p.image_url}
-              alt=""
-              fallback={LOCAL_FALLBACKS[i % LOCAL_FALLBACKS.length]}
-              loading={i < 2 ? 'eager' : 'lazy'}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+          <div key={`${p.id}-${i}`} className="relative rounded-2xl overflow-hidden bg-white/5 ring-1 ring-white/10">
+            <img src={p.image_url} alt="" loading={i < items.length ? 'eager' : 'lazy'} decoding="async" className="w-full h-auto block" />
             <span className="absolute left-2 bottom-2 text-[10px] font-medium text-white/90 bg-black/45 backdrop-blur px-2 py-0.5 rounded-full">{p.category}</span>
           </div>
         ))}
@@ -408,12 +360,7 @@ export function SalesLanding() {
               <div key={row} className={`flex gap-3 w-max ${row === 0 ? 'sl-marquee-x-slow' : 'sl-marquee-x-rev'}`}>
                 {[...list, ...list].map((p, i) => (
                   <button key={`${p.id}-${i}`} onClick={goRegister} className="group relative w-[200px] sm:w-[240px] aspect-[4/5] rounded-2xl overflow-hidden ring-1 ring-white/10 shrink-0 text-left">
-                    <ShowcaseImage
-                      src={p.image_url}
-                      alt={p.title}
-                      fallback={LOCAL_FALLBACKS[i % LOCAL_FALLBACKS.length]}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                    <img src={p.image_url} alt={p.title} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                     <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <span className="absolute left-3 right-3 bottom-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition duration-300">
                       <span className="block text-sm font-semibold leading-tight">{p.title}</span>
@@ -484,14 +431,8 @@ export function SalesLanding() {
                   <p className="text-sm text-white/55 leading-relaxed">{f.text}</p>
                   {f.wide && i === 0 && (
                     <div className="mt-5 flex -space-x-3">
-                      {showcase.slice(0, 5).map((p, i) => (
-                        <ShowcaseImage
-                          key={p.id}
-                          src={p.image_url}
-                          alt=""
-                          fallback={LOCAL_FALLBACKS[i % LOCAL_FALLBACKS.length]}
-                          className="w-12 h-12 rounded-xl object-cover ring-2 ring-[#05070d]"
-                        />
+                      {showcase.slice(0, 5).map((p) => (
+                        <img key={p.id} src={p.image_url} alt="" className="w-12 h-12 rounded-xl object-cover ring-2 ring-[#05070d]" />
                       ))}
                     </div>
                   )}
@@ -551,14 +492,8 @@ export function SalesLanding() {
       <section className="relative py-20 sm:py-28 border-t border-white/5 overflow-hidden">
         <div aria-hidden className="absolute inset-0 opacity-30">
           <div className="sl-wall-flat absolute inset-y-0 left-0 right-0 flex gap-3 justify-center">
-            {showcase.slice(0, 8).map((p, i) => (
-              <ShowcaseImage
-                key={p.id}
-                src={p.image_url}
-                alt=""
-                fallback={LOCAL_FALLBACKS[i % LOCAL_FALLBACKS.length]}
-                className="w-40 h-full object-cover rounded-2xl"
-              />
+            {showcase.slice(0, 8).map((p) => (
+              <img key={p.id} src={p.image_url} alt="" className="w-40 h-full object-cover rounded-2xl" />
             ))}
           </div>
           <div className="absolute inset-0 bg-[#05070d]/80" />

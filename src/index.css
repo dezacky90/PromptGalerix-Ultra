@@ -568,11 +568,6 @@ html.pg-lang-in.pg-lang-ready body { opacity: 1; transition: opacity .2s ease-ou
   .sl-gradient-text { animation: none; }
   .sl-glass { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .sl-orb { animation: none; }
-  .sl-wall { transform: rotateZ(-2deg) scale(1.02); }
-  .sl-wall-mask {
-    mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 70%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 70%, transparent 100%);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

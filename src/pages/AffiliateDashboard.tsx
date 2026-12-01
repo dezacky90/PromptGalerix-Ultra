@@ -18,9 +18,7 @@ type AffiliateStats = {
 type RecentReferral = {
   id: string;
   referred_user_email: string;
-  signup_completed: boolean;
   subscription_created: boolean;
-  commission_amount: number;
   created_at: string;
 };
 
@@ -52,22 +50,30 @@ export function AffiliateDashboard() {
 
   async function loadDashboardData() {
     try {
-      const [affiliateProfile, referralsData] = await Promise.all([
+      const [affiliateProfile, referralsData, commissionsData] = await Promise.all([
         supabase
           .from('affiliate_profiles')
           .select('*')
           .eq('user_id', user?.id)
           .maybeSingle(),
         supabase
+          .from('affiliate_commissions')
+          .select('referred_user_id, amount, status')
+          .eq('affiliate_id', user?.id)
+          .order('created_at', { ascending: false }),
+        supabase
           .from('affiliate_referrals')
           .select('*')
-          .eq('referrer_id', user?.id)
+          .eq('affiliate_id', user?.id)
           .order('created_at', { ascending: false }),
       ]);
 
       if (affiliateProfile.data) {
+        // A referral counts as subscribed once a commission exists for it
         const referrals = referralsData.data || [];
-        const signups = referrals.filter(r => r.signup_completed).length;
+        const subscribed = new Set(
+          (commissionsData.data || []).map((c: any) => c.referred_user_id)
+        );
         const clicks = referrals.reduce((sum, r) => sum + (r.click_count || 0), 0);
 
         setStats({
@@ -77,26 +83,28 @@ export function AffiliateDashboard() {
           pendingEarnings: parseFloat(affiliateProfile.data.pending_earnings || '0'),
           paidEarnings: parseFloat(affiliateProfile.data.paid_earnings || '0'),
           clickCount: clicks,
-          conversionRate: clicks > 0 ? (signups / clicks) * 100 : 0,
+          conversionRate: referrals.length > 0 ? (subscribed.size / referrals.length) * 100 : 0,
           commissionRate: parseFloat(affiliateProfile.data.commission_rate || '20'),
         });
       } else {
         const referrals = referralsData.data || [];
-        const signups = referrals.filter(r => r.signup_completed).length;
+        const subscribed = new Set(
+          (commissionsData.data || []).map((c: any) => c.referred_user_id)
+        );
         const clicks = referrals.reduce((sum, r) => sum + (r.click_count || 0), 0);
 
         setStats({
           totalReferrals: referrals.length,
-          activeReferrals: referrals.filter(r => r.subscription_created).length,
-          totalEarnings: referrals
-            .filter(r => r.commission_paid)
-            .reduce((sum, r) => sum + parseFloat(r.commission_amount.toString()), 0),
-          pendingEarnings: referrals
-            .filter(r => !r.commission_paid && r.subscription_created)
-            .reduce((sum, r) => sum + parseFloat(r.commission_amount.toString()), 0),
+          activeReferrals: subscribed.size,
+          totalEarnings: (commissionsData.data || [])
+            .filter((c: any) => c.status === 'paid')
+            .reduce((sum: number, c: any) => sum + parseFloat(c.amount.toString()), 0),
+          pendingEarnings: (commissionsData.data || [])
+            .filter((c: any) => c.status !== 'paid')
+            .reduce((sum: number, c: any) => sum + parseFloat(c.amount.toString()), 0),
           paidEarnings: 0,
           clickCount: clicks,
-          conversionRate: clicks > 0 ? (signups / clicks) * 100 : 0,
+          conversionRate: referrals.length > 0 ? (subscribed.size / referrals.length) * 100 : 0,
           commissionRate: 20,
         });
       }
@@ -281,16 +289,10 @@ export function AffiliateDashboard() {
                           className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${
                             referral.subscription_created
                               ? 'bg-green-100 text-green-800'
-                              : referral.signup_completed
-                              ? 'bg-blue-100 text-blue-800'
                               : 'bg-slate-100 text-slate-800'
                           }`}
                         >
-                          {referral.subscription_created
-                            ? 'Active'
-                            : referral.signup_completed
-                            ? 'Signed Up'
-                            : 'Pending'}
+                          {referral.subscription_created ? 'Active' : 'Pending'}
                         </span>
                       </div>
                     ))

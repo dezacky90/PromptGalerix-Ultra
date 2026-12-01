@@ -48,7 +48,8 @@ export async function claimPendingReferral() {
     // With no local code, the server still checks the code saved at sign-up
     // (user metadata), so a referral survives confirming email on another device.
     const { data, error } = await supabase.rpc('claim_referral', { p_referral_code: code });
-    if (!error && data && (data.success || data.error === 'account_too_old' || data.error === 'invalid_code')) {
+    if (!error && data && (data.success || data.error)) {
+      // Any definite answer (linked, invalid code, self referral) ends the pending code
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
     }
   } catch { /* ignore */ }

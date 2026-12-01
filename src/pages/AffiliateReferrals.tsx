@@ -6,14 +6,10 @@ import { useAuth } from '../contexts/AuthContext';
 
 interface Referral {
   id: string;
-  referred_user_id: string;
+  referred_user_id: string | null;
   referred_name: string;
   referred_email: string;
-  signup_completed: boolean;
-  subscription_created: boolean;
-  commission_amount: number;
-  commission_paid: boolean;
-  click_count: number;
+  status: string | null;
   created_at: string;
 }
 
@@ -23,6 +19,7 @@ export function AffiliateReferrals() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState<'all' | 'active' | 'signup' | 'pending'>('all');
+  const [subscribedIds, setSubscribedIds] = useState<Set<string>>(new Set());
 
   const referralLink = profile?.referral_code
     ? `${window.location.origin}/register?ref=${profile.referral_code}`
@@ -37,18 +34,30 @@ export function AffiliateReferrals() {
       const { data, error } = await supabase
         .from('affiliate_referrals')
         .select('*')
-        .eq('referrer_id', user?.id)
+        .eq('affiliate_id', user?.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
+      const [{ data: commissions }] = await Promise.all([
+        supabase
+          .from('affiliate_commissions')
+          .select('referred_user_id')
+          .eq('affiliate_id', user?.id),
+      ]);
+      setSubscribedIds(
+        new Set((commissions || []).map((c: any) => c.referred_user_id).filter(Boolean))
+      );
+
       const enriched = await Promise.all(
         (data || []).map(async (ref) => {
-          const { data: profile } = await supabase
-            .from('user_profiles')
-            .select('full_name, email')
-            .eq('id', ref.referred_user_id)
-            .maybeSingle();
+          const { data: profile } = ref.referred_user_id
+            ? await supabase
+                .from('user_profiles')
+                .select('full_name, email')
+                .eq('id', ref.referred_user_id)
+                .maybeSingle()
+            : { data: null };
 
           return {
             ...ref,
@@ -77,19 +86,17 @@ export function AffiliateReferrals() {
     }
   }
 
+  const isSubscribed = (r: Referral) => !!r.referred_user_id && subscribedIds.has(r.referred_user_id);
+
   const filtered = referrals.filter((r) => {
-    if (filter === 'active') return r.subscription_created;
-    if (filter === 'signup') return r.signup_completed && !r.subscription_created;
-    if (filter === 'pending') return !r.signup_completed;
+    if (filter === 'active') return isSubscribed(r);
+    if (filter === 'signup') return !isSubscribed(r);
+    if (filter === 'pending') return false;
     return true;
   });
 
-  const totalActive = referrals.filter((r) => r.subscription_created).length;
-  const totalSignups = referrals.filter((r) => r.signup_completed).length;
-  const totalCommission = referrals.reduce(
-    (sum, r) => sum + parseFloat(r.commission_amount?.toString() || '0'),
-    0
-  );
+  const totalActive = referrals.filter(isSubscribed).length;
+  const totalSignups = referrals.length;
 
   return (
     <AffiliateLayout>
@@ -113,7 +120,7 @@ export function AffiliateReferrals() {
             <p className="text-sm text-white/70">Signed Up</p>
           </div>
           <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
-            <p className="text-2xl font-bold text-yellow-300">RM{totalCommission.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-yellow-300">RM0.00</p>
             <p className="text-sm text-white/70">Total Commission</p>
           </div>
         </div>
@@ -154,8 +161,8 @@ export function AffiliateReferrals() {
               >
                 {f === 'all' ? `All (${referrals.length})` :
                  f === 'active' ? `Subscribed (${totalActive})` :
-                 f === 'signup' ? `Signed Up (${totalSignups - totalActive})` :
-                 `Pending (${referrals.length - totalSignups})`}
+                 f === 'signup' ? `Signed Up (${referrals.length - totalActive})` :
+                 `Pending (0)`}
               </button>
             ))}
           </div>
@@ -185,26 +192,17 @@ export function AffiliateReferrals() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    {referral.commission_amount > 0 && (
-                      <span className={`text-sm font-bold ${referral.commission_paid ? 'text-green-300' : 'text-yellow-300'}`}>
-                        RM{parseFloat(referral.commission_amount.toString()).toFixed(2)}
-                      </span>
-                    )}
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full ${
-                        referral.subscription_created
+                        isSubscribed(referral)
                           ? 'bg-green-500/20 text-green-300'
-                          : referral.signup_completed
-                          ? 'bg-blue-500/20 text-blue-300'
-                          : 'bg-white/10 text-white/60'
+                          : 'bg-blue-500/20 text-blue-300'
                       }`}
                     >
-                      {referral.subscription_created ? (
+                      {isSubscribed(referral) ? (
                         <><CheckCircle size={12} /> Subscribed</>
-                      ) : referral.signup_completed ? (
-                        <><Clock size={12} /> Signed Up</>
                       ) : (
-                        <><XCircle size={12} /> Pending</>
+                        <><Clock size={12} /> Signed Up</>
                       )}
                     </span>
                   </div>

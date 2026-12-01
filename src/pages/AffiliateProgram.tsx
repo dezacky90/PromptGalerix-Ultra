@@ -35,12 +35,11 @@ interface Referral {
 interface WithdrawalRequest {
   id: string;
   amount: number;
-  payment_method: string;
+  payout_method: string | null;
   status: string;
-  admin_notes: string | null;
-  transaction_id: string | null;
+  payout_details: Record<string, any> | null;
   created_at: string;
-  processed_at: string | null;
+  reviewed_at: string | null;
 }
 
 export default function AffiliateProgram() {
@@ -56,7 +55,7 @@ export default function AffiliateProgram() {
     minimumPayout: 50,
   });
   const [referrals, setReferrals] = useState<Referral[]>([]);
-  const [commissions, setCommissions] = useState<{ id: string; referred_user_id: string; gross_amount: number; commission_percent: number; commission_amount: number; is_renewal: boolean; created_at: string }[]>([]);
+  const [commissions, setCommissions] = useState<{ id: string; referred_user_id: string | null; amount: number; status: string | null; created_at: string }[]>([]);
   const [commissionPercent, setCommissionPercent] = useState(20);
   const [recurring, setRecurring] = useState(true);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
@@ -113,50 +112,43 @@ export default function AffiliateProgram() {
     if (!user) return;
 
     try {
-      const [referralRes, profileRes, withdrawalRes, commissionRes, settingsRes] = await Promise.all([
+      const [referralRes, profileRes, withdrawalRes, commissionRes] = await Promise.all([
         supabase
           .from('affiliate_referrals')
           .select('*')
-          .eq('referrer_id', user.id),
+          .eq('affiliate_id', user.id),
         supabase
           .from('affiliate_profiles')
           .select('*')
           .eq('user_id', user.id)
           .maybeSingle(),
         supabase
-          .from('withdrawal_requests')
+          .from('affiliate_withdrawal_requests')
           .select('*')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false }),
         supabase
           .from('affiliate_commissions')
-          .select('id, referred_user_id, gross_amount, commission_percent, commission_amount, is_renewal, created_at')
-          .eq('referrer_id', user.id)
+          .select('id, referred_user_id, amount, status, created_at')
+          .eq('affiliate_id', user.id)
           .order('created_at', { ascending: false })
           .limit(50),
-        supabase
-          .from('site_settings')
-          .select('affiliate_commission_percent, affiliate_commission_recurring')
-          .limit(1)
-          .maybeSingle(),
       ]);
 
-      if (settingsRes.data) {
-        const pct = parseFloat(settingsRes.data.affiliate_commission_percent ?? '20');
-        if (!Number.isNaN(pct) && pct > 0) setCommissionPercent(pct);
-        if (typeof settingsRes.data.affiliate_commission_recurring === 'boolean') setRecurring(settingsRes.data.affiliate_commission_recurring);
-      }
       if (commissionRes.data) setCommissions(commissionRes.data);
 
       if (referralRes.data) {
         const totalReferrals = referralRes.data.length;
-        const activeReferrals = referralRes.data.filter(r => r.subscription_created).length;
-        const totalEarnings = referralRes.data
-          .filter(r => r.commission_paid)
-          .reduce((sum, r) => sum + parseFloat(r.commission_amount.toString()), 0);
-        const pendingEarnings = referralRes.data
-          .filter(r => !r.commission_paid && r.subscription_created)
-          .reduce((sum, r) => sum + parseFloat(r.commission_amount.toString()), 0);
+        const subscribed = new Set(
+          (commissionRes.data || []).map((c: any) => c.referred_user_id).filter(Boolean)
+        );
+        const activeReferrals = subscribed.size;
+        const totalEarnings = (commissionRes.data || [])
+          .filter((c: any) => c.status === 'paid')
+          .reduce((sum: number, c: any) => sum + parseFloat(c.amount.toString()), 0);
+        const pendingEarnings = (commissionRes.data || [])
+          .filter((c: any) => c.status !== 'paid')
+          .reduce((sum: number, c: any) => sum + parseFloat(c.amount.toString()), 0);
         const clickCount = referralRes.data.reduce((sum, r) => sum + (r.click_count || 0), 0);
 
         const referralsWithEmails = await Promise.all(
@@ -202,17 +194,17 @@ export default function AffiliateProgram() {
     if (!user) return;
 
     const { data } = await supabase
-      .from('user_profiles')
-      .select('bank_name, bank_account_number, bank_account_name, paypal_email')
-      .eq('id', user.id)
+      .from('affiliate_profiles')
+      .select('payout_method, payout_details')
+      .eq('user_id', user.id)
       .maybeSingle();
 
-    if (data) {
+    if (data?.payout_method && data.payout_details) {
       setPaymentDetails({
-        bankName: data.bank_name || '',
-        accountNumber: data.bank_account_number || '',
-        accountName: data.bank_account_name || '',
-        paypalEmail: data.paypal_email || '',
+        bankName: data.payout_details.bank_name || '',
+        accountNumber: data.payout_details.account_number || '',
+        accountName: data.payout_details.account_name || '',
+        paypalEmail: data.payout_details.paypal_email || '',
       });
     }
   }
@@ -289,17 +281,23 @@ export default function AffiliateProgram() {
     if (!user) return;
 
     try {
-      const { error: updateError } = await supabase
-        .from('user_profiles')
-        .update({
-          bank_name: paymentDetails.bankName,
-          bank_account_number: paymentDetails.accountNumber,
-          bank_account_name: paymentDetails.accountName,
-          paypal_email: paymentDetails.paypalEmail,
-        })
-        .eq('id', user.id);
+      const payoutJson = paymentDetails.paypalEmail
+        ? { paypal_email: paymentDetails.paypalEmail }
+        : {
+            bank_name: paymentDetails.bankName,
+            account_number: paymentDetails.accountNumber,
+            account_name: paymentDetails.accountName,
+          };
 
-      if (updateError) throw updateError;
+      const { data, error: rpcError } = await supabase.rpc('save_affiliate_payout_details', {
+        p_payout_method: paymentDetails.paypalEmail ? 'paypal' : 'bank_transfer',
+        p_payout_details: payoutJson,
+      });
+
+      if (rpcError) throw rpcError;
+
+      const result = typeof data === 'string' ? JSON.parse(data) : data;
+      if (!result.success) throw new Error(result.error || 'Failed to save payment details');
 
       setSuccess(tr('Payment details saved successfully'));
       setShowPaymentDetailsModal(false);
@@ -331,26 +329,18 @@ export default function AffiliateProgram() {
         throw new Error(tr('Insufficient balance'));
       }
 
-      const paymentDetailsData: any = {};
+      const payoutJson = withdrawalForm.paymentMethod === 'paypal'
+        ? { paypal_email: paymentDetails.paypalEmail }
+        : {
+            bank_name: paymentDetails.bankName,
+            account_number: paymentDetails.accountNumber,
+            account_name: paymentDetails.accountName,
+          };
 
-      if (withdrawalForm.paymentMethod === 'bank_transfer') {
-        if (!paymentDetails.bankName || !paymentDetails.accountNumber || !paymentDetails.accountName) {
-          throw new Error(tr('Please complete your bank details first'));
-        }
-        paymentDetailsData.bank_name = paymentDetails.bankName;
-        paymentDetailsData.account_number = paymentDetails.accountNumber;
-        paymentDetailsData.account_name = paymentDetails.accountName;
-      } else if (withdrawalForm.paymentMethod === 'paypal') {
-        if (!paymentDetails.paypalEmail) {
-          throw new Error(tr('Please provide your PayPal email'));
-        }
-        paymentDetailsData.paypal_email = paymentDetails.paypalEmail;
-      }
-
-      const { data, error: rpcError } = await supabase.rpc('create_withdrawal_request', {
+      const { data, error: rpcError } = await supabase.rpc('submit_affiliate_withdrawal_request', {
         p_amount: amount,
-        p_payment_method: withdrawalForm.paymentMethod,
-        p_payment_details: paymentDetailsData,
+        p_payout_method: withdrawalForm.paymentMethod,
+        p_payout_details: payoutJson,
       });
 
       if (rpcError) throw rpcError;
@@ -658,9 +648,9 @@ export default function AffiliateProgram() {
                           <p className="text-xs text-gray-400">{fmtDate(r.created_at)}</p>
                         </div>
                         <span className={`hidden sm:inline-flex h-6 px-2.5 items-center rounded-full text-xs font-medium ${
-                          r.subscription_created ? 'bg-emerald-50 text-emerald-700' : r.signup_completed ? 'bg-gray-100 text-gray-700' : 'bg-amber-50 text-amber-700'
+                          subscribed.has(r.referred_user_id) ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'
                         }`}>
-                          {r.subscription_created ? tr('Melanggan') : r.signup_completed ? tr('Sudah daftar') : 'Menunggu'}
+                          {subscribed.has(r.referred_user_id) ? tr('Melanggan') : tr('Sudah daftar')}
                         </span>
                         <div className="text-right">
                           <p className="text-sm font-medium text-gray-900 tabular-nums">RM{parseFloat(r.commission_amount.toString()).toFixed(2)}</p>
@@ -695,10 +685,10 @@ export default function AffiliateProgram() {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm text-gray-900 truncate">{who}</p>
                             <p className="text-xs text-gray-400">
-                              {c.is_renewal ? tr('Pembaharuan') : tr('Langganan baru')} · RM{Number(c.gross_amount).toFixed(2)} · {fmtDate(c.created_at)}
+                              {c.status === 'paid' ? tr('Dibayar') : tr('Langganan baru')} · RM{Number(c.amount).toFixed(2)} · {fmtDate(c.created_at)}
                             </p>
                           </div>
-                          <p className="text-sm font-semibold text-emerald-600 tabular-nums">+RM{Number(c.commission_amount).toFixed(2)}</p>
+                          <p className="text-sm font-semibold text-emerald-600 tabular-nums">+RM{Number(c.amount).toFixed(2)}</p>
                         </li>
                       );
                     })}
@@ -718,10 +708,10 @@ export default function AffiliateProgram() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900 tabular-nums">RM{parseFloat(w.amount.toString()).toFixed(2)}</p>
                           <p className="text-xs text-gray-400 truncate">
-                            {fmtDate(w.created_at)} · {w.payment_method.replace('_', ' ')}
-                            {w.transaction_id ? ` · Ruj: ${w.transaction_id}` : ''}
+                            {fmtDate(w.created_at)} · {(w.payout_method || 'bank_transfer').replace('_', ' ')}
+                            {w.payout_details?.paypal_email ? ` · ${w.payout_details.paypal_email}` : ''}
+                            {w.payout_details?.bank_name ? ` · ${w.payout_details.bank_name}` : ''}
                           </p>
-                          {w.admin_notes && <p className="text-xs text-gray-500 mt-0.5">{w.admin_notes}</p>}
                         </div>
                         <span className={`inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-xs font-medium ${getStatusColor(w.status)}`}>
                           {getStatusIcon(w.status)} {STATUS_LABEL[w.status] || w.status}

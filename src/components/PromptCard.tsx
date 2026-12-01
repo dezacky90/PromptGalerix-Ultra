@@ -35,7 +35,7 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
   const mouseDownPos = useRef<{ x: number; y: number } | null>(null);
   const { user, userTier } = useAuth();
   const navigate = useNavigate();
-  const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
+  const { canCopy, showLimitModal, setShowLimitModal, quotaInfo, isBlockedCached } = useCopyQuota();
 
   // If image is already in browser cache, mark as loaded immediately (no shimmer flash)
   useEffect(() => {
@@ -113,10 +113,11 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
       return;
     }
 
-    // Check copy quota for logged-in users
-    if (user) {
-      const allowed = await canCopy();
-      if (!allowed) return;
+    // Copy instantly — never wait on the database. Quota was pre-checked in the
+    // background when the card mounted; only a known-exhausted quota blocks here.
+    if (user && isBlockedCached()) {
+      await canCopy(); // refreshes quota and shows the limit modal
+      return;
     }
 
     recordRecentPrompt(prompt.id);
@@ -128,6 +129,9 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
 
     // Update copy count and trigger parent state change
     onCopy(prompt.id);
+
+    // Re-check quota in the background so a just-exhausted limit is caught
+    if (user) void canCopy();
   };
 
   const handleImageClick = (e: React.MouseEvent) => {

@@ -22,7 +22,8 @@ const copyPublicPlugin = () => ({
 
       for (const entry of entries) {
         if (entry.includes('Screenshot') || entry.includes('screenshot') ||
-            entry.endsWith('.png') || entry.endsWith('.jpg') || entry.endsWith('.jpeg')) {
+            (entry.endsWith('.png') || entry.endsWith('.jpg') || entry.endsWith('.jpeg')) && entry !== 'promptgalerix-ultra-thumbnail.jpg') {
+
           continue;
         }
 
@@ -48,11 +49,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'pwa-192.png', 'pwa-512.png', 'promptgalerix-logo.svg', 'promptgalerix-thumbnail.svg'],
+      includeAssets: ['favicon.png', 'pwa-192.png', 'pwa-512.png', 'promptgalerix-logo.svg', 'promptgalerix-thumbnail.svg', 'promptgalerix-ultra-thumbnail.jpg'],
       manifest: {
-        name: 'PromptGalerix',
-        short_name: 'PromptGalerix',
-        description: 'Galeri AI Prompt terbaik untuk Midjourney, DALL-E, Stable Diffusion & lebih.',
+        name: 'PromptGalerix Ultra',
+        short_name: 'PromptGalerix Ultra',
+        description: 'AI Prompt Library untuk imej, video, VibeCode dan AI Music.',
         theme_color: '#2563eb',
         background_color: '#ffffff',
         display: 'standalone',
@@ -75,9 +76,9 @@ export default defineConfig({
         ],
         screenshots: [
           {
-            src: '/promptgalerix-thumbnail.svg',
+            src: '/promptgalerix-ultra-thumbnail.jpg',
             sizes: '1200x630',
-            type: 'image/svg+xml',
+            type: 'image/jpeg',
             // @ts-ignore - form_factor is valid PWA manifest field
             form_factor: 'wide',
           },

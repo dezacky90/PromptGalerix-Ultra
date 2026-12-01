@@ -46,6 +46,7 @@ const DEMO_PROMPTS = [
 ];
 
 const MODELS = ['Midjourney', 'ChatGPT', 'Nano Banana', 'Gemini', 'Grok', 'VEO', 'DALL·E', 'Stable Diffusion', 'Leonardo', 'Kling'];
+const SHOWCASE_TYPES = ['Imej', 'Video', 'VibeCode', 'AI Music'];
 
 const STATS = [
   { value: 1000, suffix: '+', label: tr('Prompt AI') },
@@ -342,8 +343,15 @@ export function SalesLanding() {
       {/* Gallery */}
       <section id="galeri" className="relative py-20 sm:py-24">
         <div data-reveal className="sl-reveal max-w-3xl mx-auto px-5 text-center mb-10">
-          <h2 className="text-3xl sm:text-[44px] font-semibold tracking-tight leading-[1.08] mb-3">{tr('Hasil sebenar dari prompt kami')}</h2>
-          <p className="text-white/55">{tr('Setiap gambar di bawah datang dengan prompt lengkap yang anda boleh salin terus.')}</p>
+          <h2 className="text-3xl sm:text-[44px] font-semibold tracking-tight leading-[1.08] mb-3">{tr('Lebih daripada gambar. Cipta apa sahaja.')}</h2>
+          <p className="text-white/55">{tr('Terokai prompt untuk imej, video, VibeCode dan AI Music — sedia untuk disalin dan digunakan.')}</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {SHOWCASE_TYPES.map((type, i) => (
+              <span key={type} className={`inline-flex items-center h-8 px-3.5 rounded-full border text-xs font-medium ${i === 0 ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-200' : 'border-white/10 bg-white/[0.03] text-white/65'}`}>
+                {tr(type)}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="sl-fade-x space-y-3 overflow-hidden">
           {[0, 1].map((row) => {

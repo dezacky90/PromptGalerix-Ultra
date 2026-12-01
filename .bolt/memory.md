@@ -19,7 +19,7 @@
 - CSV import modal includes a prominent "Muat turun templat CSV" button shown **before** file selection.
 - CSV template columns: `title`, `subtitle`, `content`, `category`, `tags`, `ai_model`, `created_by`, `is_locked`, `image_url`.
 - **Loading states generally clean and static**: no shimmer, no pulse, no grey overlay on tables/page-level UI.
-- **Exception — image loading on cards**: subtle shimmer on placeholder while image loads; image reveals with slow fade + slight zoom-out for a smooth transition. Card size stays stable to prevent layout jump. Adapted for dark mode.
+- **Card image loading animation (standard across card grids, incl. Home & Favorites)**: real image starts blurred, a progress bar moves across it, then image sharpens smoothly when loaded. Card size stays stable to prevent layout jump. No layout shift or size change during loading. Adapted for dark mode.
 - Avoid full-page overlay pseudo-elements (`::after` with absolute positioning and no relative parent) — these create unintended grey layers covering the whole page.
 - Admin table loading uses static skeleton rows without animation.
 
@@ -35,7 +35,8 @@
 - Production builds verified passing after changes.
 - **Real Supabase tables confirmed**: `user_profiles`, `user_subscriptions`, `membership_tiers`. UserManagement queries these directly and joins subscription packages per user.
 - RLS policies allow anon-key client to SELECT all three user tables; admin reads work without service-role key.
-- User prefers clean, minimal UI; grey overlays and shimmer previously removed. **Targeted exception added per explicit user request**: image loading on cards now uses subtle shimmer + reveal animation for smoothness.
+- User prefers clean, minimal UI; grey overlays and shimmer previously removed. **Targeted exception per explicit user request**: card image loading uses blur + progress bar + smooth sharpen reveal. Applied consistently to Home and Favorites; intended as the standard pattern for all card-grid image loading.
+- Shared image-loading component reused across Home and Favorites for consistency.
 
 ## Open questions & assumptions
 
@@ -43,4 +44,5 @@
 - Features requiring the database will not display data until Supabase env variables are configured.
 - Prompt data model inferred from CSV columns; exact prompt DB schema not yet confirmed.
 - `membership_tiers` schema not fully documented; joining logic assumes subscription rows link to tier metadata.
-- Full visual/design direction still open beyond `.bolt/prompt` defaults and image-loading animation preference.
+- Full visual/design direction still open beyond `.bolt/prompt` defaults and card image-loading animation preference.
+- Assumption: the card image-loading pattern should extend to any future card grids; user has not explicitly confirmed beyond Home & Favorites.

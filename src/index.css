@@ -405,7 +405,7 @@ html {
 .sl-beam { animation: sl-beam 3.2s ease-in-out infinite; }
 @keyframes sl-beam { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
-.sl-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.sl-reveal { opacity: 0; transform: translateY(12px); transition: opacity .42s ease-out, transform .42s cubic-bezier(.2,.7,.2,1); }
 .sl-reveal.is-in { opacity: 1; transform: none; }
 
 .sl-spot::before {

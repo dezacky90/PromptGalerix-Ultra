@@ -60,7 +60,7 @@ function useReveal(root: React.RefObject<HTMLElement>) {
     if (!el) return;
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }),
-      { threshold: 0.12 },
+      { rootMargin: '0px 0px 160px', threshold: 0.08 },
     );
     const seen = new WeakSet<Element>();
     const scan = () => el.querySelectorAll<HTMLElement>('[data-reveal]').forEach((i) => {
@@ -150,7 +150,7 @@ function ImageColumn({ items, duration, reverse }: { items: Showcase[]; duration
       <div className={`flex flex-col gap-3 ${reverse ? 'sl-marquee-down' : 'sl-marquee-up'}`} style={{ animationDuration: `${duration}s` }}>
         {doubled.map((p, i) => (
           <div key={`${p.id}-${i}`} className="relative rounded-2xl overflow-hidden bg-white/5 ring-1 ring-white/10">
-            <img src={p.image_url} alt="" loading="lazy" className="w-full h-auto block" />
+            <img src={p.image_url} alt="" loading={i < items.length ? 'eager' : 'lazy'} decoding="async" className="w-full h-auto block" />
             <span className="absolute left-2 bottom-2 text-[10px] font-medium text-white/90 bg-black/45 backdrop-blur px-2 py-0.5 rounded-full">{p.category}</span>
           </div>
         ))}

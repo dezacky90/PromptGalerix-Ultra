@@ -95,9 +95,9 @@ export default function AdminAffiliateMonitor() {
   const kpis = data
     ? [
         { label: 'Affiliate', value: (data.affiliates || []).length.toLocaleString('en-US'), hint: `${(data.affiliates || []).filter((a) => n(a.referrals) > 0).length} ada rujukan`, icon: Users },
-        { label: 'Rujukan', value: totalRefs.toLocaleString('en-US'), hint: `+${n(data.totals.referrals_30d)} dalam 30 hari`, icon: UserPlus },
+        { label: 'Rujukan', value: totalRefs.toLocaleString('en-US'), hint: `+${n(data?.totals?.referrals_30d)} dalam 30 hari`, icon: UserPlus },
         { label: 'Kadar melanggan', value: `${conversion}%`, hint: `${totalSubs} daripada ${totalRefs} rujukan`, icon: Percent },
-        { label: 'Komisen 30 hari', value: rm(data.totals.commissions_30d), hint: `${pct}% setiap bayaran`, icon: TrendingUp },
+        { label: 'Komisen 30 hari', value: rm(data?.totals?.commissions_30d), hint: `${pct}% setiap bayaran`, icon: TrendingUp },
       ]
     : [];
 
@@ -146,8 +146,8 @@ export default function AdminAffiliateMonitor() {
               <span className="flex items-center gap-3 flex-1">
                 <span className="w-9 h-9 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center"><Wallet size={16} className="text-gray-700" /></span>
                 <span>
-                  <span className="block text-sm font-medium text-gray-900">Baki affiliate belum dibayar: {rm(data.totals.balance_owed)}</span>
-                  <span className="block text-xs text-gray-500">Sudah dibayar {rm(data.totals.paid_out)} · {n(data.totals.withdrawals_pending_count)} permohonan pengeluaran menunggu ({rm(data.totals.withdrawals_pending)})</span>
+                  <span className="block text-sm font-medium text-gray-900">Baki affiliate belum dibayar: {rm(data?.totals?.balance_owed)}</span>
+                  <span className="block text-xs text-gray-500">Sudah dibayar {rm(data?.totals?.paid_out)} · {n(data?.totals?.withdrawals_pending_count)} permohonan pengeluaran menunggu ({rm(data?.totals?.withdrawals_pending)})</span>
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700">Proses pengeluaran <ChevronRight size={14} /></span>

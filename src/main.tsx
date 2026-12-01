@@ -32,10 +32,7 @@ import Membership from './pages/Membership.tsx';
 import AffiliateProgram from './pages/AffiliateProgram.tsx';
 import MyFavorites from './pages/MyFavorites.tsx';
 import MyVideoCourses from './pages/MyVideoCourses.tsx';
-import ContributorHub from './pages/ContributorHub.tsx';
-import { ContributorDashboard } from './pages/ContributorDashboard.tsx';
-import { ContributorSubmissions } from './pages/ContributorSubmissions.tsx';
-import { ContributorEarnings } from './pages/ContributorEarnings.tsx';
+import ContributorComingSoon from './pages/ContributorComingSoon.tsx';
 import { AffiliateDashboard } from './pages/AffiliateDashboard.tsx';
 import { AffiliateReferrals } from './pages/AffiliateReferrals.tsx';
 import { AffiliateEarnings } from './pages/AffiliateEarnings.tsx';
@@ -65,7 +62,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/my-gallerix" element={<MyFavorites />} />
               <Route path="/my-favorites" element={<MyFavorites />} />
               <Route path="/my-video-courses" element={<MyVideoCourses />} />
-              <Route path="/contributor" element={<ContributorHub />} />
+              <Route path="/contributor" element={<ContributorComingSoon />} />
               <Route path="/pro-tools" element={<ProTools />} />
             </Route>
 
@@ -189,46 +186,26 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/admin/categories" element={<Navigate to="/admin/content" replace />} />
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
 
-            {/* Contributor Routes */}
+            {/* Contributor Routes - coming soon */}
             <Route
               path="/contributor/dashboard"
-              element={
-                <RoleProtectedRoute requiredRole="contributor">
-                  <ContributorDashboard />
-                </RoleProtectedRoute>
-              }
+              element={<ContributorComingSoon />}
             />
             <Route
               path="/contributor/submissions"
-              element={
-                <RoleProtectedRoute requiredRole="contributor">
-                  <ContributorSubmissions />
-                </RoleProtectedRoute>
-              }
+              element={<ContributorComingSoon />}
             />
             <Route
               path="/contributor/earnings"
-              element={
-                <RoleProtectedRoute requiredRole="contributor">
-                  <ContributorEarnings />
-                </RoleProtectedRoute>
-              }
+              element={<ContributorComingSoon />}
             />
             <Route
               path="/contributor/profile"
-              element={
-                <RoleProtectedRoute requiredRole="contributor">
-                  <ContributorDashboard />
-                </RoleProtectedRoute>
-              }
+              element={<ContributorComingSoon />}
             />
             <Route
               path="/contributor/settings"
-              element={
-                <RoleProtectedRoute requiredRole="contributor">
-                  <ContributorDashboard />
-                </RoleProtectedRoute>
-              }
+              element={<ContributorComingSoon />}
             />
 
             {/* Affiliate Routes */}

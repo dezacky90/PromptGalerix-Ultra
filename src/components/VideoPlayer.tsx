@@ -31,7 +31,8 @@ function buildYouTubeEmbedUrl(videoId: string): string {
     modestbranding: '1',
     playsinline: '1',
     autoplay: '1',
-    enablejsapi: '1',       // lets the player send postMessage events
+    enablejsapi: '1',
+    widget_referrer: window.location.href,
     origin: window.location.origin,
   });
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
@@ -63,27 +64,26 @@ export function VideoPlayer({ videoUrl, thumbnailUrl, title, onClose }: VideoPla
 
   // 'loading' → waiting; 'ready' → playing; 'blocked' → show fallback
   const [status, setStatus] = useState<'loading' | 'ready' | 'blocked'>('loading');
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!embedUrl) { setStatus('blocked'); return; }
 
-    // For Vimeo we can't get a ready signal easily — trust the iframe loads
+    // Vimeo does not expose the same ready handshake, so allow its player to appear after loading.
     if (vimeoId && !ytId) {
       timeoutRef.current = setTimeout(() => setStatus((s) => s === 'loading' ? 'blocked' : s), 6000);
       setStatus('ready');
       return;
     }
 
-    // YouTube: listen for the player's postMessage handshake
+    // YouTube: listen only for the player's real onReady event.
     const onMsg = (e: MessageEvent) => {
       // YouTube sends from youtube.com or googleusercontent
       if (!e.origin.includes('youtube.com')) return;
       try {
         const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-        // 'infoDelivery', 'initialDelivery', 'ready', 'onReady' are all success signals
-        const ev = d?.event ?? d?.info?.event;
-        if (ev === 'infoDelivery' || ev === 'initialDelivery' || ev === 'ready' || d?.info != null) {
+        if (d?.event === 'onReady') {
           setStatus('ready');
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
         }
@@ -91,10 +91,10 @@ export function VideoPlayer({ videoUrl, thumbnailUrl, title, onClose }: VideoPla
     };
     window.addEventListener('message', onMsg);
 
-    // Fallback: if no postMessage arrives in 5s, the player is blocked
+    // A blocked embed must never replace the visible thumbnail with a blank error page.
     timeoutRef.current = setTimeout(() => {
       setStatus((s) => s === 'loading' ? 'blocked' : s);
-    }, 5000);
+    }, 3000);
 
     return () => {
       window.removeEventListener('message', onMsg);
@@ -139,16 +139,26 @@ export function VideoPlayer({ videoUrl, thumbnailUrl, title, onClose }: VideoPla
               style={{ opacity: status === 'blocked' ? 0.3 : 1 }} />
           )}
 
-          {/* Loading spinner */}
+          {/* The direct play action is available immediately while inline playback loads. */}
           {status === 'loading' && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-12 h-12 rounded-full border-4 border-white/20 border-t-white animate-spin" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 z-10 bg-black/10">
+              <button
+                onClick={openDirectly}
+                className="group w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center shadow-xl transition-transform hover:scale-105"
+                aria-label={trf('Tonton di {name}', { name: platformName })}
+              >
+                <Play size={30} fill="white" className="text-white ml-1" />
+              </button>
+              <span className="rounded-full bg-black/70 px-3 py-1.5 text-xs text-white/90">
+                {trf('Tonton di {name}', { name: platformName })}
+              </span>
             </div>
           )}
 
           {/* Iframe — always mounted so it can receive messages; hidden until ready */}
           {embedUrl && (
             <iframe
+              ref={iframeRef}
               key={embedUrl}
               src={embedUrl}
               title={title}
@@ -158,6 +168,12 @@ export function VideoPlayer({ videoUrl, thumbnailUrl, title, onClose }: VideoPla
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
+              onLoad={() => {
+                iframeRef.current?.contentWindow?.postMessage(
+                  JSON.stringify({ event: 'listening', id: 'promptgalerix-player', channel: 'promptgalerix' }),
+                  'https://www.youtube.com',
+                );
+              }}
             />
           )}
 

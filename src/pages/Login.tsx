@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { AuthLayout, authInputClass, authLabelClass } from '../components/AuthLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -103,6 +103,15 @@ export function Login() {
       subtitle={<>{tr('Selamat kembali. Masukkan butiran akaun anda.')}</>}
       footer={<>{tr('Dengan log masuk, anda bersetuju dengan Terma Perkhidmatan dan Dasar Privasi kami.')}</>}
     >
+      <button
+        type="button"
+        onClick={() => navigate('/')}
+        className="inline-flex items-center gap-1.5 h-9 px-3 -ml-3 mb-5 rounded-full text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+        aria-label={tr('Kembali ke laman utama')}
+      >
+        <ArrowLeft size={15} /> {tr('Kembali')}
+      </button>
+
       {notice && (
         <div className={`mb-5 rounded-xl px-3.5 py-2.5 text-[13px] border ${notice.tone === 'ok' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-amber-50 border-amber-100 text-amber-800'}`}>{notice.text}</div>
       )}

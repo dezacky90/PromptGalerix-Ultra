@@ -349,6 +349,10 @@ html {
   100% { background-position: -20% 0; }
 }
 
+.favorite-image-reveal {
+  animation: imageReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ── Sales landing (guest home) ── */
 .sl-root { font-feature-settings: 'ss01'; }
 .sl-grid {

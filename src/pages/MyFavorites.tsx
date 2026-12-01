@@ -95,7 +95,7 @@ export default function MyFavorites() {
   const [dropBoardId, setDropBoardId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  const { canCopy, showLimitModal: showCopyLimitModal, setShowLimitModal: setShowCopyLimitModal, quotaInfo: copyQuotaInfo } = useCopyQuota();
+  const { canCopy, isBlockedCached, showLimitModal: showCopyLimitModal, setShowLimitModal: setShowCopyLimitModal, quotaInfo: copyQuotaInfo } = useCopyQuota();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -153,9 +153,12 @@ export default function MyFavorites() {
       }
 
       const saved = ((savedRes.data as unknown as SavedPrompt[]) || []).filter((sp) => sp.prompt);
-      setSavedPrompts(saved);
       const bs = (boardsRes.data as Board[]) || [];
+      setSavedPrompts(saved);
       setBoards(bs);
+      setLoading(false);
+
+      // Board membership is secondary; let the saved cards appear first.
       if (bs.length) {
         const itemsRes = await supabase
           .from('collection_items')
@@ -246,17 +249,23 @@ export default function MyFavorites() {
     showToast(tr('Dibuang dari kegemaran'));
   }
 
-  async function copyPrompt(sp: SavedPrompt) {
-    const allowed = await canCopy();
-    if (!allowed) return;
-    try {
-      await navigator.clipboard.writeText(sp.prompt.content);
-      setCopiedId(sp.prompt.id);
-      setTimeout(() => setCopiedId(null), 1800);
-      await supabase.rpc('increment_copy_count', { prompt_id: sp.prompt.id });
-    } catch (e) {
-      console.error('Copy failed', e);
+  function copyPrompt(sp: SavedPrompt) {
+    if (isBlockedCached()) {
+      void canCopy();
+      return;
     }
+
+    setCopiedId(sp.prompt.id);
+    setTimeout(() => setCopiedId(null), 1800);
+
+    void navigator.clipboard.writeText(sp.prompt.content).catch((error) => {
+      console.error('Copy failed:', error);
+      showToast(tr('Gagal menyalin prompt'));
+    });
+
+    void supabase.rpc('increment_copy_count', { prompt_id: sp.prompt.id }).then(({ error }) => {
+      if (error) console.error('Failed to increment copy count:', error);
+    });
   }
 
   /* ── derived ── */
@@ -530,7 +539,7 @@ export default function MyFavorites() {
           </div>
         ) : (
           <div className="columns-2 sm:columns-3 lg:columns-4 gap-3">
-            {visible.map((sp) => {
+            {visible.map((sp, index) => {
               const p = sp.prompt;
               const inBoards = items.filter((i) => i.prompt_id === p.id).map((i) => i.collection_id);
               const menuOpen = openMenuFor === p.id;
@@ -557,7 +566,7 @@ export default function MyFavorites() {
                     aria-label={p.title}
                   >
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.title} loading="lazy" draggable={false} className="w-full h-auto block" />
+                      <img src={p.image_url} alt={p.title} loading={index < 8 ? 'eager' : 'lazy'} decoding="async" draggable={false} className="w-full h-auto block favorite-image-reveal" />
                     ) : (
                       <div className="aspect-[4/5] flex items-center justify-center p-4 text-sm text-gray-500 text-center">{p.title}</div>
                     )}

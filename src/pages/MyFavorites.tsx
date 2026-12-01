@@ -133,32 +133,39 @@ export default function MyFavorites() {
 
   async function loadAll() {
     if (!user) return;
+    const savedRequest = (async () => supabase
+      .from('user_saved_prompts')
+      .select('id, saved_at, prompt:prompts (id, title, content, category, image_url, is_locked, created_at, copy_count)')
+      .eq('user_id', user.id)
+      .order('saved_at', { ascending: false }))();
+    const boardsRequest = (async () => supabase
+      .from('saved_collections')
+      .select('id, name, is_public, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true }))();
+
     try {
-      const [savedRes, boardsRes] = await Promise.all([
-        supabase
-          .from('user_saved_prompts')
-          .select('id, saved_at, prompt:prompts (id, title, content, category, image_url, is_locked, created_at, copy_count)')
-          .eq('user_id', user.id)
-          .order('saved_at', { ascending: false }),
-        supabase
-          .from('saved_collections')
-          .select('id, name, is_public, created_at')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: true }),
-      ]);
-      if (savedRes.error || boardsRes.error) {
-        console.error('Error loading favorite data:', savedRes.error || boardsRes.error);
+      const savedRes = await savedRequest;
+      if (savedRes.error) {
+        console.error('Error loading saved prompts:', savedRes.error);
         showToast(tr('Gagal memuatkan kegemaran'));
         return;
       }
 
       const saved = ((savedRes.data as unknown as SavedPrompt[]) || []).filter((sp) => sp.prompt);
-      const bs = (boardsRes.data as Board[]) || [];
       setSavedPrompts(saved);
-      setBoards(bs);
       setLoading(false);
 
-      // Board membership is secondary; let the saved cards appear first.
+      const boardsRes = await boardsRequest;
+      if (boardsRes.error) {
+        console.error('Error loading boards:', boardsRes.error);
+        showToast(tr('Gagal memuatkan board'));
+        return;
+      }
+
+      const bs = (boardsRes.data as Board[]) || [];
+      setBoards(bs);
+
       if (bs.length) {
         const itemsRes = await supabase
           .from('collection_items')

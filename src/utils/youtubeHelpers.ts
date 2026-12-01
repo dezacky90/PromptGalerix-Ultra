@@ -59,7 +59,7 @@ export function getYouTubeEmbedUrl(videoId: string, autoplay: boolean = false, o
     params.set('origin', origin);
   }
 
-  return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
+  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 }
 
 export function getVimeoEmbedUrl(videoId: string, autoplay: boolean = false): string {

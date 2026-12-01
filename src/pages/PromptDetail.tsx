@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Copy, Check, Facebook, Instagram, Send, MessageCircle, ArrowLeft, Link2, Sparkles, Eye, Cpu } from 'lucide-react';
+import { Copy, Check, Facebook, Instagram, Send, MessageCircle, ArrowLeft, Link2, Sparkles, Eye, Cpu, ImageOff } from 'lucide-react';
 import { supabase, Prompt } from '../lib/supabase';
 import { recordRecentPrompt } from '../lib/searchBus';
 
@@ -17,6 +17,7 @@ export function PromptDetail() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [related, setRelated] = useState<Prompt[]>([]);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const { canCopy, showLimitModal, setShowLimitModal, quotaInfo } = useCopyQuota();
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export function PromptDetail() {
       setPrompt(data);
       setLoading(false);
       setImgLoaded(false);
+      setImageError(false);
       supabase
         .from('prompts')
         .select('*')
@@ -68,7 +70,7 @@ export function PromptDetail() {
 
   async function incrementViewCount(promptId: string) {
     try {
-      await supabase.rpc('increment_prompt_views', { prompt_id: promptId });
+      await supabase.rpc('increment_prompt_views', { p_prompt_id: promptId });
     } catch (err) {
       console.error('Failed to increment view count:', err);
     }
@@ -212,14 +214,23 @@ export function PromptDetail() {
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-start">
           {/* Image */}
           <div className="lg:sticky lg:top-[76px]">
-            <div className={`relative overflow-hidden rounded-3xl bg-gray-100 ${imgLoaded ? '' : 'aspect-[4/5] img-skeleton'}`}>
-              {prompt.image_url && (
+            <div className={`relative overflow-hidden rounded-3xl bg-gray-100 ${imgLoaded && !imageError ? '' : 'aspect-[4/5] img-skeleton'}`}>
+              {prompt.image_url && !imageError ? (
                 <img
                   src={prompt.image_url}
                   alt={prompt.title}
                   onLoad={() => setImgLoaded(true)}
-                  className={`w-full h-auto max-h-[78vh] object-contain mx-auto transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0 absolute inset-0'}`}
+                  onError={() => {
+                    setImageError(true);
+                    setImgLoaded(false);
+                  }}
+                  className="relative z-10 block w-full h-auto max-h-[78vh] object-contain mx-auto"
                 />
+              ) : (
+                <div className="absolute inset-0 flex min-h-[360px] flex-col items-center justify-center gap-3 px-6 text-center text-gray-400">
+                  <ImageOff size={30} strokeWidth={1.5} />
+                  <p className="text-sm">{tr('Imej tidak tersedia')}</p>
+                </div>
               )}
             </div>
           </div>

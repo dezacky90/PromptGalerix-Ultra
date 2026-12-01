@@ -38,6 +38,7 @@ interface LearningContent {
   order_index: number;
   created_at: string;
   is_locked: boolean;
+  is_published: boolean;
   required_tier?: string | null;
 }
 
@@ -66,6 +67,7 @@ export function LearningManagement() {
     duration_minutes: '',
     difficulty_level: 'Beginner',
     series_id: '',
+    is_published: true,
   });
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
@@ -268,6 +270,7 @@ export function LearningManagement() {
       duration_minutes: courseForm.duration_minutes ? parseInt(courseForm.duration_minutes) : null,
       difficulty_level: courseForm.difficulty_level,
       series_id: courseForm.series_id || null,
+      is_published: courseForm.is_published,
       icon_type: 'book',
     };
 
@@ -506,6 +509,7 @@ export function LearningManagement() {
       duration_minutes: course.duration_minutes?.toString() || '',
       difficulty_level: (['Beginner', 'Intermediate', 'Advanced'].find((v) => v.toLowerCase() === (course.difficulty_level || '').toLowerCase()) || course.difficulty_level || 'Beginner'),
       series_id: course.series_id || '',
+      is_published: course.is_published ?? true,
     });
     setUploadedVideoUrl(course.video_url || '');
     setUploadedThumbnailUrl(course.video_thumbnail_url || '');
@@ -518,7 +522,7 @@ export function LearningManagement() {
     if (!file) return;
 
     if (file.size > 500 * 1024 * 1024) {
-      setAlert({ title: 'File Too Large', message: 'Video file must be less than 500MB' });
+      setAlert({ title: 'Fail terlalu besar', message: 'Saiz video mestilah tidak melebihi 500MB.' });
       return;
     }
 
@@ -531,6 +535,7 @@ export function LearningManagement() {
       .from('learning-videos')
       .upload(filePath, file, {
         cacheControl: '3600',
+        contentType: file.type,
         upsert: false,
       });
 
@@ -548,7 +553,7 @@ export function LearningManagement() {
     setUploadedVideoUrl(publicUrl);
     setCourseForm({ ...courseForm, video_url: publicUrl });
     setUploadingVideo(false);
-    setSuccessMessage('Video uploaded successfully!');
+    setSuccessMessage('Video berjaya dimuat naik.');
     setShowSuccess(true);
   }
 
@@ -557,7 +562,7 @@ export function LearningManagement() {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      setAlert({ title: 'File Too Large', message: 'Thumbnail must be less than 5MB' });
+      setAlert({ title: 'Fail terlalu besar', message: 'Saiz gambar mestilah tidak melebihi 5MB.' });
       return;
     }
 
@@ -570,6 +575,7 @@ export function LearningManagement() {
       .from('learning-thumbnails')
       .upload(filePath, file, {
         cacheControl: '3600',
+        contentType: file.type,
         upsert: false,
       });
 
@@ -586,7 +592,7 @@ export function LearningManagement() {
 
     setUploadedThumbnailUrl(publicUrl);
     setUploadingThumbnail(false);
-    setSuccessMessage('Thumbnail uploaded successfully!');
+    setSuccessMessage('Gambar thumbnail berjaya dimuat naik.');
     setShowSuccess(true);
   }
 
@@ -649,6 +655,9 @@ export function LearningManagement() {
           <span className="flex items-center gap-2">
             {course.course_number ? <span className="text-xs text-gray-400 tabular-nums">{course.course_number}.</span> : null}
             <span className="text-sm font-medium text-gray-900 truncate">{course.title}</span>
+            <span className={`inline-flex h-5 px-1.5 items-center rounded-md text-[10px] font-medium shrink-0 ${course.is_published ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+              {course.is_published ? 'Diterbitkan' : 'Draf'}
+            </span>
             {course.is_locked && <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded shrink-0"><Lock size={10} /> {tierName(course.required_tier)}</span>}
           </span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5 text-xs text-gray-400">
@@ -976,6 +985,19 @@ export function LearningManagement() {
                         ))}
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setCourseForm({ ...courseForm, is_published: !courseForm.is_published })}
+                      className="w-full flex items-center justify-between rounded-xl border border-gray-200 px-3.5 py-3 text-left"
+                    >
+                      <span>
+                        <span className="block text-sm font-medium text-gray-900">Terbitkan kursus</span>
+                        <span className="block text-xs text-gray-500">{courseForm.is_published ? 'Pelajar boleh lihat kursus ini' : 'Disimpan sebagai draf sehingga anda terbitkan'}</span>
+                      </span>
+                      <span className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${courseForm.is_published ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${courseForm.is_published ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
+                      </span>
+                    </button>
                     <div>
                       <label className={labelCls} htmlFor="lc-content">Nota kursus</label>
                       <textarea id="lc-content" rows={4} value={courseForm.content} onChange={(e) => setCourseForm({ ...courseForm, content: e.target.value })} placeholder="Langkah, contoh prompt atau pautan rujukan" className={`${fieldClass} h-auto py-3 resize-y`} />

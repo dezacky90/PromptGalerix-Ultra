@@ -23,42 +23,44 @@ export default function AlertModal({ isOpen, title, message, onClose }: AlertMod
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[9999] p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-3xl max-w-lg w-full shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] animate-in zoom-in-95 duration-300 border border-white/10 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="alert-modal-title"
+        aria-describedby="alert-modal-message"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-700/80 bg-gradient-to-br from-[#172746] via-[#111d35] to-[#0d172b] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.8)] animate-in zoom-in-95 duration-200"
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="relative">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-500"></div>
-
-          <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-blue-600/10 to-transparent pointer-events-none"></div>
-
-          <div className="relative p-8">
-            <div className="flex items-start gap-5">
-              <div className="flex-shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
-                <AlertCircle className="text-white" size={32} strokeWidth={2.5} />
-              </div>
-              <div className="flex-1 min-w-0 pt-1.5">
-                <h3 className="text-2xl font-bold text-white mb-3 tracking-tight">
-                  {title || 'Notification'}
-                </h3>
-                <p className="text-gray-300 text-base leading-relaxed">
-                  {message}
-                </p>
-              </div>
-              <button
-                onClick={onClose}
-                className="flex-shrink-0 p-2.5 hover:bg-white/10 rounded-xl transition duration-200 group backdrop-blur-sm"
-              >
-                <X size={20} className="text-gray-400 group-hover:text-white transition-colors" />
-              </button>
+        <div className="h-1.5 bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-500" />
+        <div className="p-6 sm:p-7">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 shadow-lg shadow-cyan-500/20">
+              <AlertCircle className="text-white" size={26} strokeWidth={2.5} />
             </div>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <h3 id="alert-modal-title" className="pr-2 text-xl font-bold tracking-tight text-white">
+                {title || 'Makluman'}
+              </h3>
+              <p id="alert-modal-message" className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">
+                {message}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="Tutup"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <div className="px-8 pb-7 flex justify-end gap-3">
+          <div className="mt-7 flex justify-end">
             <button
+              type="button"
               onClick={onClose}
-              className="px-10 py-3.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-xl transition duration-200 font-bold text-base shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-[1.03] active:scale-[0.98]"
+              className="h-11 min-w-24 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 px-6 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:from-blue-400 hover:to-cyan-400 active:scale-[0.98]"
             >
               OK
             </button>

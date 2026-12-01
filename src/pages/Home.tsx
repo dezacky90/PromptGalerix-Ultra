@@ -31,8 +31,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => { if (e.key === 'pg_prompts_changed') reset(); });
 }
 
-/** Loads every prompt, page by page, newest first. */
-async function loadAllPrompts(): Promise<Prompt[]> {
+/** Loads every prompt in pages and exposes the first page immediately. */
+async function loadAllPrompts(onFirstPage?: (prompts: Prompt[]) => void): Promise<Prompt[]> {
   const all: Prompt[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
@@ -42,7 +42,10 @@ async function loadAllPrompts(): Promise<Prompt[]> {
       .order('id', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
-    all.push(...((data as Prompt[]) || []));
+
+    const page = (data as Prompt[]) || [];
+    all.push(...page);
+    if (from === 0) onFirstPage?.(page);
     if (!data || data.length < PAGE_SIZE) break;
   }
   return all;
@@ -241,7 +244,10 @@ export const Home = memo(function Home() {
 
     fetchInProgress = (async () => {
       try {
-        const data = await loadAllPrompts();
+        const data = await loadAllPrompts((firstPage) => {
+          setAllPrompts((current) => current.length > 0 ? current : firstPage);
+          setLoading(false);
+        });
 
         if (data) {
           memoryPrompts = data;

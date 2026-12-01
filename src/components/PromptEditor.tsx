@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, KeyboardEvent, ClipboardEvent as ReactClipboardEvent } from 'react';
-import { X, ImagePlus, RefreshCw, Check, ChevronDown, ClipboardPaste, Copy, Loader2, Trash2, Plus } from 'lucide-react';
+import { X, ImagePlus, RefreshCw, Check, ChevronDown, ClipboardPaste, Copy, Loader2, Trash2, Plus, Sparkles } from 'lucide-react';
 import { getStoredSessionToken } from '../lib/adminAuth';
 import { Prompt, supabase, AI_MODELS } from '../lib/supabase';
 import { fetchCategories, PROMPT_CATEGORIES_FALLBACK } from '../config/categories';
@@ -42,6 +42,7 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const [sizes, setSizes] = useState<{ from: number; to: number } | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [aiAssisting, setAiAssisting] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const [showMore, setShowMore] = useState(false);
@@ -222,6 +223,52 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
       if (text) setContent((c) => (c ? `${c}\n${text}` : text));
     } catch {
       setError('Tidak dapat baca papan klip. Tampal secara manual (Ctrl/⌘ + V).');
+    }
+  }
+
+  async function assistWithImage() {
+    if (!imagePreview || aiAssisting) return;
+    setAiAssisting(true);
+    setError('');
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const response = await fetch(`${supabaseUrl}/functions/v1/admin-prompt-assist`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${anonKey}`,
+          'Apikey': anonKey,
+          'x-admin-token': adminToken,
+        },
+        body: JSON.stringify({
+          imageDataUrl: imagePreview,
+          categories: categoryList.filter((c) => c !== 'All'),
+          models: modelList,
+        }),
+      });
+      const result = await response.json() as {
+        title?: string;
+        description?: string;
+        category?: string;
+        ai_model?: string;
+        tags?: string[];
+        error?: string;
+      };
+      if (!response.ok || result.error || !result.title || !result.description) {
+        throw new Error(result.error || 'AI tidak dapat menghasilkan cadangan.');
+      }
+      setTitle(result.title);
+      setSubtitle(result.description);
+      const matchedCategory = categoryList.find((item) => item.toLowerCase() === result.category?.toLowerCase());
+      if (matchedCategory) setCategory(matchedCategory);
+      const matchedModel = modelList.find((item) => item.toLowerCase() === result.ai_model?.toLowerCase());
+      if (matchedModel) setAiModel(matchedModel);
+      if (result.tags?.length) setTags(Array.from(new Set(result.tags)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI tidak dapat menganalisis gambar.');
+    } finally {
+      setAiAssisting(false);
     }
   }
 
@@ -510,10 +557,25 @@ export function PromptEditor({ mode, isOpen, prompt, onClose, onSave, onSuccess 
             {/* Right: details */}
             <div className="p-5 sm:p-6 space-y-6">
               <section className="space-y-4">
-                <p className={labelClass + ' !mb-0'}>
-                  <span className="inline-flex w-5 h-5 mr-1.5 rounded-full bg-gray-900 text-white text-[11px] items-center justify-center">2</span>
-                  Butiran
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className={labelClass + ' !mb-0'}>
+                    <span className="inline-flex w-5 h-5 mr-1.5 rounded-full bg-gray-900 text-white text-[11px] items-center justify-center">2</span>
+                    Butiran
+                  </p>
+                  <button
+                    type="button"
+                    onClick={assistWithImage}
+                    disabled={!imagePreview || aiAssisting || processing}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    title={!imagePreview ? 'Pilih gambar dahulu' : 'Biarkan AI mengisi butiran berdasarkan gambar'}
+                  >
+                    {aiAssisting ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                    {aiAssisting ? 'Menganalisis...' : 'AI bantu isi'}
+                  </button>
+                </div>
+                {imagePreview && !aiAssisting && (
+                  <p className="-mt-2 text-[11px] text-gray-400">AI akan cadangkan tajuk, penerangan, kategori, model dan tag berdasarkan gambar.</p>
+                )}
                 <div>
                   <label htmlFor="pe-title" className={labelClass}>Tajuk</label>
                   <input id="pe-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="cth. Roti Canai Kari Ayam" className={inputClass} />

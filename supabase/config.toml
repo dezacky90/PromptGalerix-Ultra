@@ -7,6 +7,9 @@ verify_jwt = false
 [functions.ai-chat]
 verify_jwt = true
 
+[functions.admin-prompt-assist]
+verify_jwt = false
+
 [functions.kie-image-generate]
 verify_jwt = true
 

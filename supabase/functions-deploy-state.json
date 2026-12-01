@@ -36,6 +36,10 @@
     "stripe-webhook": {
       "hasChanged": false,
       "hash": "392c464dacc665327b28ca4c262163736fe508b915baaa51ccf5a7f852a14079"
+    },
+    "admin-prompt-assist": {
+      "hasChanged": false,
+      "hash": "0c3c90ed3077e88a404390498569688cdb0bccd35b56f7a1fd8ca6ba23ca3539"
     }
   }
 }

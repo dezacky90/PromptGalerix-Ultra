@@ -299,8 +299,8 @@ export function SalesLanding() {
             <button onClick={goRegister} className="sl-cta group w-full sm:w-auto h-12 px-7 rounded-full bg-white text-gray-950 font-semibold inline-flex items-center justify-center gap-2">
               {tr('Cuba sekarang, percuma')} <ArrowRight size={17} className="group-hover:translate-x-0.5 transition-transform" />
             </button>
-            <button onClick={() => scrollTo('galeri')} className="w-full sm:w-auto h-12 px-7 rounded-full border border-white/15 text-white/90 hover:bg-white/5 font-medium inline-flex items-center justify-center gap-2 transition-colors">
-              {tr('Lihat contoh')}
+            <button onClick={goLogin} className="w-full sm:w-auto h-12 px-7 rounded-full border border-white/15 text-white/90 hover:bg-white/5 font-medium inline-flex items-center justify-center gap-2 transition-colors">
+              {tr('Log masuk')}
             </button>
           </div>
           <div data-reveal className="sl-reveal grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">

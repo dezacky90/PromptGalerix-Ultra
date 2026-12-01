@@ -1399,8 +1399,9 @@ export function UserManagement() {
       showNotification(`${u.full_name || u.email} kini ${tier.name}`, 'success');
       loadUsers();
       return true;
-    } catch (error: any) {
-      showNotification(error.message || 'Gagal menukar pakej', 'error');
+    } catch (error) {
+      console.error('Error changing membership tier:', error);
+      showNotification('Gagal menukar pakej. Sila cuba lagi.', 'error');
       return false;
     }
   }

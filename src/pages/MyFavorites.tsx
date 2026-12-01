@@ -28,7 +28,7 @@ interface SavedPrompt {
 interface Board { id: string; name: string; is_public?: boolean; created_at: string }
 interface BoardItem { id: string; collection_id: string; prompt_id: string }
 
-type Filter = 'all' | 'images' | 'videos';
+type Filter = 'all' | 'images' | 'videos' | 'coding' | 'song' | 'text';
 
 /* ── Board tile: 2x2 mosaic of the latest images ── */
 function BoardTile({
@@ -275,9 +275,16 @@ export default function MyFavorites() {
     const inBoard = activeBoardId ? new Set(items.filter((i) => i.collection_id === activeBoardId).map((i) => i.prompt_id)) : null;
     return savedPrompts.filter((sp) => {
       if (inBoard && !inBoard.has(sp.prompt.id)) return false;
-      const isVideo = sp.prompt.category?.toLowerCase() === 'video';
+      const category = sp.prompt.category?.trim().toLowerCase() || '';
+      const isVideo = category === 'video';
+      const isCoding = category === 'coding';
+      const isSong = ['song', 'music', 'audio'].includes(category);
+      const isText = ['text', 'writing'].includes(category);
       if (filter === 'videos' && !isVideo) return false;
       if (filter === 'images' && isVideo) return false;
+      if (filter === 'coding' && !isCoding) return false;
+      if (filter === 'song' && !isSong) return false;
+      if (filter === 'text' && !isText) return false;
       if (q && !(`${sp.prompt.title} ${sp.prompt.content} ${sp.prompt.category}`.toLowerCase().includes(q))) return false;
       return true;
     });
@@ -439,14 +446,14 @@ export default function MyFavorites() {
           </div>
 
           {savedPrompts.length > 0 && (
-            <div className="flex items-center gap-1">
-              {(['all', 'images', 'videos'] as Filter[]).map((f) => (
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide">
+              {(['all', 'images', 'videos', 'coding', 'song', 'text'] as Filter[]).map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`h-8 px-3 rounded-lg text-[13px] transition-colors ${filter === f ? 'bg-gray-200/70 text-gray-900 font-medium' : 'text-gray-500 hover:text-gray-900'}`}
+                  className={`h-8 shrink-0 px-3 rounded-lg text-[13px] transition-colors ${filter === f ? 'bg-gray-200/70 text-gray-900 font-medium' : 'text-gray-500 hover:text-gray-900'}`}
                 >
-                  {f === 'all' ? tr('Semua') : f === 'images' ? tr('Gambar') : 'Video'}
+                  {f === 'all' ? tr('Semua') : f === 'images' ? tr('Gambar') : f === 'videos' ? tr('Video') : f === 'coding' ? tr('Coding') : f === 'song' ? tr('Song') : tr('Text')}
                 </button>
               ))}
               {searchOpen ? (

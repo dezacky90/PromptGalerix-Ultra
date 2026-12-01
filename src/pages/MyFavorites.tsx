@@ -92,11 +92,6 @@ function FavoriteImage({ src, alt, eager }: { src: string; alt: string; eager: b
           setLoaded(true);
         }}
       />
-      {!loaded && (
-        <div className="absolute inset-x-4 bottom-4 z-[2] h-1 overflow-hidden rounded-full bg-white/30">
-          <div className="loading-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-cyan-300 to-white" />
-        </div>
-      )}
     </div>
   );
 }

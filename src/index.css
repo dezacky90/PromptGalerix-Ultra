@@ -189,21 +189,6 @@
   }
 }
 
-@keyframes progress-bar {
-  0% {
-    transform: scaleX(0);
-    transform-origin: left;
-  }
-  50% {
-    transform: scaleX(0.6);
-    transform-origin: left;
-  }
-  100% {
-    transform: scaleX(1);
-    transform-origin: left;
-  }
-}
-
 @keyframes pulse-smooth {
   0%, 100% {
     opacity: 1;
@@ -337,7 +322,7 @@ html {
 .masonry-grid.flex { column-count: initial; }
 .masonry-grid.flex .masonry-item { margin-bottom: 0; min-width: 0; display: block; }
 
-/* Image loading placeholder with a subtle progress cue */
+/* Image loading placeholder */
 .img-skeleton {
   background: linear-gradient(105deg, #eef0f3 20%, #f8f9fa 38%, #eef0f3 56%);
   background-size: 220% 100%;
@@ -359,16 +344,6 @@ html {
 @keyframes loadingPreviewFocus {
   0% { filter: blur(16px); transform: scale(1.1); }
   100% { filter: blur(10px); transform: scale(1.06); }
-}
-
-.loading-progress-bar {
-  transform: translateX(-125%);
-  animation: loadingProgress 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes loadingProgress {
-  0% { transform: translateX(-125%); }
-  100% { transform: translateX(285%); }
 }
 
 .favorite-image-reveal {

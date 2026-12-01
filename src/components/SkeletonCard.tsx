@@ -22,9 +22,6 @@ export function SkeletonCard({ height = 'h-64', imageUrl = previewImages[0] }: {
           <span className="w-1.5 h-1.5 rounded-full bg-cyan-300" />
           Memuat...
         </div>
-        <div className="absolute left-4 right-4 bottom-4 h-1 overflow-hidden rounded-full bg-white/30">
-          <div className="loading-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-cyan-300 to-white" />
-        </div>
       </div>
     </div>
   );

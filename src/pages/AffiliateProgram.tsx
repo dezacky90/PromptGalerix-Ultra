@@ -24,11 +24,8 @@ interface AffiliateStats {
 interface Referral {
   id: string;
   referred_user_email: string;
-  signup_completed: boolean;
-  subscription_created: boolean;
-  referred_user_id?: string;
-  commission_amount: number;
-  commission_paid: boolean;
+  referred_user_id: string | null;
+  status: string | null;
   created_at: string;
 }
 
@@ -104,9 +101,12 @@ export default function AffiliateProgram() {
     if (user) {
       loadAffiliateData();
       loadPaymentDetails();
-      checkAffiliateStatus();
     }
   }, [user]);
+
+  useEffect(() => {
+    if (user) checkAffiliateStatus();
+  }, [user, profile?.user_role]);
 
   async function loadAffiliateData() {
     if (!user) return;
@@ -149,7 +149,7 @@ export default function AffiliateProgram() {
         const pendingEarnings = (commissionRes.data || [])
           .filter((c: any) => c.status !== 'paid')
           .reduce((sum: number, c: any) => sum + parseFloat(c.amount.toString()), 0);
-        const clickCount = referralRes.data.reduce((sum, r) => sum + (r.click_count || 0), 0);
+
 
         const referralsWithEmails = await Promise.all(
           referralRes.data.map(async (ref) => {
@@ -173,7 +173,7 @@ export default function AffiliateProgram() {
           totalEarnings: profileRes.data ? Number(profileRes.data.total_earnings || 0) : totalEarnings,
           pendingEarnings: profileRes.data ? Number(profileRes.data.pending_earnings || 0) : pendingEarnings,
           paidEarnings: Number(profileRes.data?.paid_earnings || 0),
-          clickCount,
+          clickCount: 0,
           minimumPayout: profileRes.data?.minimum_payout || 50,
         });
 
@@ -213,17 +213,13 @@ export default function AffiliateProgram() {
     if (!user) return;
 
     try {
-      const [roleRes, appRes] = await Promise.all([
-        supabase
-          .from('user_roles')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('role', 'affiliate')
-          .eq('is_active', true)
-          .maybeSingle(),
+      // Self-heal: make sure an approved affiliate has a user_roles row
+      try { await supabase.rpc('ensure_affiliate_role_row'); } catch { /* non-fatal */ }
+
+      const [appRes] = await Promise.all([
         supabase
           .from('role_applications')
-          .select('*')
+          .select('application_status')
           .eq('user_id', user.id)
           .eq('requested_role', 'affiliate')
           .order('created_at', { ascending: false })
@@ -231,8 +227,10 @@ export default function AffiliateProgram() {
           .maybeSingle(),
       ]);
 
-      setHasAffiliateRole(!!roleRes.data);
-      setHasApplication(!!appRes.data);
+      // The profile role is authoritative; user_roles is a secondary signal
+      setHasAffiliateRole(profile?.user_role === 'affiliate');
+      // Only show "under review" while the application is actually pending
+      setHasApplication(!!appRes.data && appRes.data.application_status === 'pending');
     } catch (err) {
       console.error('Error checking affiliate status:', err);
     }
@@ -421,7 +419,7 @@ export default function AffiliateProgram() {
   }
 
   const hasPendingWithdrawal = withdrawals.some(w => w.status === 'pending');
-  const canWithdraw = stats.pendingEarnings >= stats.minimumPayout && !hasPendingWithdrawal;
+  const subscribedIds = new Set(commissions.map((c) => c.referred_user_id).filter(Boolean));
 
   if (!user) {
     navigate('/login');
@@ -527,8 +525,7 @@ export default function AffiliateProgram() {
                   <div className="mt-auto flex flex-wrap gap-2">
                     <button
                       onClick={() => setShowWithdrawModal(true)}
-                      disabled={!canWithdraw}
-                      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition-colors"
                     >
                       <Wallet size={15} /> {tr('Keluarkan wang')}
                     </button>
@@ -647,15 +644,11 @@ export default function AffiliateProgram() {
                           <p className="text-sm text-gray-900 truncate">{r.referred_user_email}</p>
                           <p className="text-xs text-gray-400">{fmtDate(r.created_at)}</p>
                         </div>
-                        <span className={`hidden sm:inline-flex h-6 px-2.5 items-center rounded-full text-xs font-medium ${
-                          subscribed.has(r.referred_user_id) ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'
+                        <span className={`inline-flex h-6 px-2.5 items-center rounded-full text-xs font-medium shrink-0 ${
+                          subscribedIds.has(r.referred_user_id) ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'
                         }`}>
-                          {subscribed.has(r.referred_user_id) ? tr('Melanggan') : tr('Sudah daftar')}
+                          {subscribedIds.has(r.referred_user_id) ? tr('Melanggan') : tr('Sudah daftar')}
                         </span>
-                        <div className="text-right">
-                          <p className="text-sm font-medium text-gray-900 tabular-nums">RM{parseFloat(r.commission_amount.toString()).toFixed(2)}</p>
-                          {r.commission_paid && <p className="text-[11px] text-emerald-600">{tr('Dibayar')}</p>}
-                        </div>
                       </li>
                     ))}
                   </ul>
@@ -754,12 +747,16 @@ export default function AffiliateProgram() {
               </button>
             </div>
 
-            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <p className="text-sm text-blue-900">
                 <strong>{tr('Available Balance:')}</strong> RM{stats.pendingEarnings.toFixed(2)}
               </p>
               <p className="text-xs text-blue-700 mt-1">
-                {trf('Minimum pengeluaran RM{n}', { n: stats.minimumPayout })}
+                {stats.pendingEarnings < stats.minimumPayout
+                  ? trf('Anda perlu mencapai minimum RM{n} sebelum boleh mengeluarkan wang.', { n: stats.minimumPayout })
+                  : hasPendingWithdrawal
+                    ? tr('Ada permohonan pengeluaran sedang diproses. Sila tunggu admin memproseskannya.')
+                    : trf('Minimum pengeluaran RM{n}', { n: stats.minimumPayout })}
               </p>
             </div>
 
@@ -822,7 +819,7 @@ export default function AffiliateProgram() {
               </button>
               <button
                 onClick={handleWithdrawalRequest}
-                disabled={withdrawing}
+                disabled={withdrawing || stats.pendingEarnings < stats.minimumPayout || hasPendingWithdrawal}
                 className="flex-1 px-4 py-2 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {withdrawing ? 'Processing...' : tr('Submit Request')}

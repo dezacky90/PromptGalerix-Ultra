@@ -400,10 +400,10 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
             ref={imgRef}
             src={prompt.image_url}
             alt={prompt.title}
-            className={`w-full object-cover pointer-events-none transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02] ${
+            className={`w-full object-cover pointer-events-none transition-[filter,opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
               imageLoaded
                 ? 'relative h-auto opacity-100 scale-100 image-loaded'
-                : 'absolute inset-0 h-full opacity-0 scale-[1.02]'
+                : 'absolute inset-0 h-full opacity-80 scale-[1.06] blur-xl'
             }`}
             loading="lazy"
             decoding="async"
@@ -414,6 +414,12 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
               setImageLoaded(true);
             }}
           />
+
+          {!imageLoaded && (
+            <div className="absolute inset-x-4 bottom-4 z-[2] h-1 overflow-hidden rounded-full bg-white/30">
+              <div className="loading-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-cyan-300 to-white" />
+            </div>
+          )}
 
           {isLocked && (
             <>

@@ -129,7 +129,7 @@ export function RoleManagement() {
       const { data, error } = await supabase.rpc('admin_review_application', {
         p_application_id: app.id,
         p_status: status,
-        p_admin_notes: notes,
+        p_review_notes: notes,
         p_session_token: adminToken,
       });
       if (error) throw error;

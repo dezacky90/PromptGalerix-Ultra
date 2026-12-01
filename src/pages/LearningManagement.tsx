@@ -281,7 +281,7 @@ export function LearningManagement() {
 
       if (error) {
         console.error('Error updating course:', error);
-        setAlert({ title: 'Update Failed', message: `Failed to update course: ${error.message}` });
+        setAlert({ title: 'Gagal kemas kini', message: 'Kursus tidak dapat dikemas kini. Sila cuba lagi.' });
         return;
       }
 
@@ -300,7 +300,7 @@ export function LearningManagement() {
 
       if (error) {
         console.error('Error creating course:', error);
-        setAlert({ title: 'Creation Failed', message: `Failed to create course: ${error.message}` });
+        setAlert({ title: 'Gagal dicipta', message: 'Kursus baharu tidak dapat ditambah. Sila cuba lagi.' });
         return;
       }
 
@@ -339,7 +339,7 @@ export function LearningManagement() {
     if (editingSeries) {
       const { error } = await supabase.from('course_series').update(seriesData).eq('id', editingSeries.id);
       if (error) {
-        setAlert({ title: 'Gagal kemas kini', message: `Gagal kemas kini siri: ${error.message}` });
+        setAlert({ title: 'Gagal kemas kini', message: 'Siri tidak dapat dikemas kini. Sila cuba lagi.' });
         return;
       }
       setSeries((prev) => prev.map((x) => (x.id === editingSeries.id ? { ...x, ...seriesData } : x)));
@@ -357,7 +357,7 @@ export function LearningManagement() {
 
     if (error) {
       console.error('Error creating series:', error);
-      setAlert({ title: 'Gagal mencipta', message: `Gagal mencipta siri: ${error.message}` });
+      setAlert({ title: 'Gagal mencipta', message: 'Siri baharu tidak dapat dicipta. Sila cuba lagi.' });
       return;
     }
 
@@ -393,7 +393,7 @@ export function LearningManagement() {
       setShowSuccess(true);
     } catch (error: any) {
       console.error('Error saving lock:', error);
-      setAlert({ title: 'Gagal dikemas kini', message: error.message || 'Gagal mengubah kunci' });
+      setAlert({ title: 'Gagal dikemas kini', message: 'Gagal mengubah kunci. Sila cuba lagi.' });
     } finally {
       setLockLoading(false);
     }
@@ -410,7 +410,7 @@ export function LearningManagement() {
 
     if (error) {
       console.error('Error deleting course:', error);
-      setAlert({ title: 'Deletion Failed', message: `Failed to delete course: ${error.message}` });
+      setAlert({ title: 'Gagal dipadam', message: 'Kursus tidak dapat dipadam. Sila cuba lagi.' });
       setDeleteConfirm(null);
       return;
     }
@@ -431,7 +431,7 @@ export function LearningManagement() {
 
     if (error) {
       console.error('Error deleting series:', error);
-      setAlert({ title: 'Deletion Failed', message: `Failed to delete series: ${error.message}` });
+      setAlert({ title: 'Gagal dipadam', message: 'Siri tidak dapat dipadam. Sila cuba lagi.' });
       setDeleteConfirm(null);
       return;
     }
@@ -483,7 +483,7 @@ export function LearningManagement() {
     const { error } = await supabase.from('course_series').update({ is_published: next }).eq('id', sr.id);
     if (error) {
       setSeries((prev) => prev.map((x) => (x.id === sr.id ? { ...x, is_published: !next } : x)));
-      setAlert({ title: 'Gagal kemas kini', message: error.message });
+      setAlert({ title: 'Gagal kemas kini', message: 'Status siri tidak dapat dikemas kini. Sila cuba lagi.' });
       return;
     }
     setSuccessMessage(next ? `"${sr.title}" diterbitkan` : `"${sr.title}" dijadikan draf`);
@@ -527,7 +527,7 @@ export function LearningManagement() {
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `${fileName}`;
 
-    const { error: uploadError, data } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from('learning-videos')
       .upload(filePath, file, {
         cacheControl: '3600',
@@ -535,7 +535,8 @@ export function LearningManagement() {
       });
 
     if (uploadError) {
-      setAlert({ title: 'Upload Failed', message: `Failed to upload video: ${uploadError.message}` });
+      console.error('Error uploading course video:', uploadError);
+      setAlert({ title: 'Gagal memuat naik video', message: 'Fail video tidak dapat dimuat naik. Sila cuba lagi.' });
       setUploadingVideo(false);
       return;
     }
@@ -573,7 +574,8 @@ export function LearningManagement() {
       });
 
     if (uploadError) {
-      setAlert({ title: 'Upload Failed', message: `Failed to upload thumbnail: ${uploadError.message}` });
+      console.error('Error uploading course thumbnail:', uploadError);
+      setAlert({ title: 'Gagal memuat naik gambar', message: 'Gambar thumbnail tidak dapat dimuat naik. Sila cuba lagi.' });
       setUploadingThumbnail(false);
       return;
     }
@@ -871,7 +873,10 @@ export function LearningManagement() {
                <div className="grid lg:grid-cols-[1.15fr,1fr] gap-5 lg:gap-7">
                 {/* Video with live preview */}
                 <div>
-                  <label className={labelCls} htmlFor="lc-video">Video</label>
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <label className="block text-[13px] font-medium text-gray-700" htmlFor="lc-video">Video kursus</label>
+                    <span className="text-[11px] text-gray-400">Pautan YouTube/Vimeo atau fail</span>
+                  </div>
                   <div className="rounded-2xl border border-gray-200 overflow-hidden focus-within:border-gray-400 focus-within:ring-4 focus-within:ring-gray-100 transition-shadow">
                     <div className="relative aspect-video sm:aspect-[2/1] lg:aspect-video bg-gray-100">
                       {thumb ? (
@@ -901,7 +906,8 @@ export function LearningManagement() {
                           setUploadedVideoUrl('');
                           if (uploadedThumbnailUrl && /ytimg|vumbnail|youtube/.test(uploadedThumbnailUrl)) setUploadedThumbnailUrl('');
                         }}
-                        placeholder="Tampal pautan YouTube atau Vimeo"
+                        aria-label="Pautan video YouTube atau Vimeo"
+                        placeholder="Tampal pautan YouTube atau Vimeo di sini"
                         className="flex-1 min-w-0 h-10 px-2.5 text-sm bg-transparent outline-none text-gray-900 placeholder-gray-400"
                       />
                       <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-gray-100 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer shrink-0">

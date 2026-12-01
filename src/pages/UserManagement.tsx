@@ -92,7 +92,7 @@ interface ChangeMembershipModalProps {
   isOpen: boolean;
   user: User | null;
   currentTier: string | null;
-  onConfirm: (newTierId: string) => void;
+  onConfirm: (newTierSlug: string) => void;
   onCancel: () => void;
   isProcessing: boolean;
 }
@@ -331,8 +331,9 @@ function ChangeMembershipModal({ isOpen, user, currentTier, onConfirm, onCancel,
   }
 
   const handleConfirm = () => {
-    if (selectedTier) {
-      onConfirm(selectedTier);
+    const tier = tiers.find((item) => item.id === selectedTier);
+    if (tier) {
+      onConfirm(tier.slug);
       setSelectedTier('');
     }
   };
@@ -782,6 +783,7 @@ function UserDrawer({ user, isOpen, onClose, onApprove, onReject, onChangeTier, 
                     <div className="space-y-1">
                       {tiers.map((t) => {
                         const isCurrent = (user.tier_slug || 'free') === t.slug;
+                        const isAdminOnly = isAdminOnlyTier(t);
                         const picked = pickedTier === t.id;
                         return (
                           <button
@@ -789,21 +791,23 @@ function UserDrawer({ user, isOpen, onClose, onApprove, onReject, onChangeTier, 
                             disabled={isCurrent}
                             onClick={() => setPickedTier(t.id)}
                             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors ${
-                              picked ? 'border-gray-900 bg-gray-50' : 'border-transparent hover:bg-gray-50'
+                              picked
+                                ? isAdminOnly ? 'border-amber-400 bg-amber-50' : 'border-gray-900 bg-gray-50'
+                                : isAdminOnly ? 'border-amber-100 bg-amber-50/40 hover:bg-amber-50' : 'border-transparent hover:bg-gray-50'
                             } ${isCurrent ? 'opacity-50 cursor-default' : ''}`}
                           >
-                            <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${picked ? 'border-gray-900' : 'border-gray-300'}`}>
-                              {picked && <span className="w-2 h-2 rounded-full bg-gray-900" />}
+                            <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${picked ? isAdminOnly ? 'border-amber-600' : 'border-gray-900' : 'border-gray-300'}`}>
+                              {picked && <span className={`w-2 h-2 rounded-full ${isAdminOnly ? 'bg-amber-600' : 'bg-gray-900'}`} />}
                             </span>
                             <span className="flex-1 text-sm font-medium text-gray-900">{t.name}</span>
                             {isCurrent ? (
                               <span className="text-[11px] text-gray-400">Semasa</span>
+                            ) : isAdminOnly ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                                <Crown size={10} /> Admin sahaja
+                              </span>
                             ) : (
-                              isAdminOnlyTier(t) ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Seumur hidup · admin</span>
-                              ) : (
-                                <span className="text-xs text-gray-500 tabular-nums">{Number(t.price_myr) > 0 ? `${formatRM(t.price_myr)}${t.stripe_payment_mode === 'subscription' ? '/bln' : ''}` : 'Percuma'}</span>
-                              )
+                              <span className="text-xs text-gray-500 tabular-nums">{Number(t.price_myr) > 0 ? `${formatRM(t.price_myr)}${t.stripe_payment_mode === 'subscription' ? '/bln' : ''}` : 'Percuma'}</span>
                             )}
                           </button>
                         );
@@ -1350,38 +1354,31 @@ export function UserManagement() {
 
 
 
-  async function handleChangeMembershipConfirm(newTierId: string) {
+  async function handleChangeMembershipConfirm(newTierSlug: string) {
     if (!selectedUser) return;
 
     setIsProcessing(true);
     try {
-      console.log('🔄 Updating membership for user:', selectedUser.email, 'to tier:', newTierId);
-
       const adminToken = localStorage.getItem('admin_session_token');
       if (!adminToken) {
-        throw new Error('Admin session not found. Please log in again.');
+        throw new Error('Admin session not found');
       }
 
-      const { data, error } = await supabase.rpc('admin_upsert_user_subscription', {
-        p_admin_token: adminToken,
+      const { error } = await supabase.rpc('admin_upsert_user_subscription', {
+        p_session_token: adminToken,
         p_user_id: selectedUser.id,
-        p_tier_id: newTierId
+        p_tier_slug: newTierSlug,
       });
 
-      if (error) {
-        console.error('Error updating subscription:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      console.log('✅ Subscription operation result:', data);
-
-      showNotification(`Membership updated for ${selectedUser.email}`, 'success');
+      showNotification(`Pakej ${selectedUser.email} berjaya dikemaskini`, 'success');
       await loadUsers();
       setMembershipModalOpen(false);
       setSelectedUser(null);
-    } catch (error: any) {
-      console.error('❌ Error updating membership:', error);
-      showNotification(error.message || 'Failed to update membership', 'error');
+    } catch (error) {
+      console.error('Error updating membership:', error);
+      showNotification('Gagal mengemaskini pakej. Sila cuba lagi.', 'error');
     }
     setIsProcessing(false);
   }
@@ -1391,9 +1388,9 @@ export function UserManagement() {
       const adminToken = localStorage.getItem('admin_session_token');
       if (!adminToken) throw new Error('Sesi admin tiada. Sila log masuk semula.');
       const { error } = await supabase.rpc('admin_upsert_user_subscription', {
-        p_admin_token: adminToken,
+        p_session_token: adminToken,
         p_user_id: u.id,
-        p_tier_id: tier.id,
+        p_tier_slug: tier.slug,
       });
       if (error) throw error;
       const patch = { membership_tier: tier.name, tier_slug: tier.slug };

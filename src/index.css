@@ -349,6 +349,28 @@ html {
   100% { background-position: -20% 0; }
 }
 
+.loading-preview-image {
+  filter: blur(14px);
+  transform: scale(1.08);
+  opacity: 0.82;
+  animation: loadingPreviewFocus 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes loadingPreviewFocus {
+  0% { filter: blur(16px); transform: scale(1.1); }
+  100% { filter: blur(10px); transform: scale(1.06); }
+}
+
+.loading-progress-bar {
+  transform: translateX(-125%);
+  animation: loadingProgress 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes loadingProgress {
+  0% { transform: translateX(-125%); }
+  100% { transform: translateX(285%); }
+}
+
 .favorite-image-reveal {
   animation: imageReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

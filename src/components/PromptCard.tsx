@@ -113,10 +113,9 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
       return;
     }
 
-    // Copy instantly — never wait on the database. Quota was pre-checked in the
-    // background when the card mounted; only a known-exhausted quota blocks here.
+    // If we already KNOW the quota is exhausted, block; otherwise copy instantly.
     if (user && isBlockedCached()) {
-      await canCopy(); // refreshes quota and shows the limit modal
+      void canCopy(); // refresh + show modal; don't await
       return;
     }
 
@@ -129,9 +128,6 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
 
     // Update copy count and trigger parent state change
     onCopy(prompt.id);
-
-    // Re-check quota in the background so a just-exhausted limit is caught
-    if (user) void canCopy();
   };
 
   const handleImageClick = (e: React.MouseEvent) => {
@@ -379,28 +375,22 @@ export const PromptCard = memo(function PromptCard({ prompt, onCopy, isCopied = 
       {/* Copied overlay */}
       {isVisible && (
         <div
-          className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-2.5 bg-black/55 transition-opacity duration-200 ${
+          className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 transition-opacity duration-200 ${
             isFadingOut ? 'opacity-0' : 'opacity-100'
           }`}
+          style={{ background: 'rgba(0,0,0,0.5)' }}
         >
           <div
-            className={`relative w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-lg transition-transform duration-300 ${
-              isFadingOut ? 'scale-75' : 'scale-100'
+            className={`relative flex items-center gap-2 bg-white rounded-2xl px-4 py-2.5 shadow-xl transition-transform duration-200 ${
+              isFadingOut ? 'scale-90' : 'scale-100'
             }`}
-            style={{ animation: isFadingOut ? 'none' : 'scaleIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+            style={{ animation: isFadingOut ? 'none' : 'copyPop 0.18s cubic-bezier(0.34,1.56,0.64,1)' }}
           >
-            <Check size={26} className="text-gray-900" strokeWidth={3} />
-            <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 ring-2 ring-white flex items-center justify-center">
-              <Copy size={12} className="text-white" strokeWidth={2.5} />
+            <span className="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center">
+              <Check size={15} className="text-white" strokeWidth={3} />
             </span>
+            <span className="text-[13px] font-semibold text-gray-900">{tr('Disalin!')}</span>
           </div>
-          <p
-            className={`text-white text-sm font-semibold tracking-tight transition duration-300 ${
-              isFadingOut ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
-            }`}
-          >
-            {tr('Prompt disalin')}
-          </p>
         </div>
       )}
 

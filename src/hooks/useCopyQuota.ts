@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -9,46 +9,71 @@ export interface CopyQuotaInfo {
   tier_slug: string;
 }
 
-export function useCopyQuota() {
-  const { user } = useAuth();
-  const [quotaInfo, setQuotaInfo] = useState<CopyQuotaInfo | null>(null);
-  const cacheRef = useRef<CopyQuotaInfo | null>(null);
-  const [showLimitModal, setShowLimitModal] = useState(false);
+const QUOTA_CACHE_MS = 30_000;
+let cachedUserId: string | null = null;
+let cachedQuota: CopyQuotaInfo | null = null;
+let cachedAt = 0;
+let quotaRequest: Promise<CopyQuotaInfo | null> | null = null;
+let quotaRequestUserId: string | null = null;
 
-  const checkQuota = useCallback(async (force = false): Promise<CopyQuotaInfo | null> => {
-    if (!user) return null;
-    // Serve the cached value so repeat copies don't wait on the network
-    if (!force && cacheRef.current) return cacheRef.current;
-    const { data, error } = await supabase.rpc('check_copy_quota');
-    if (error) {
-      console.error('check_copy_quota error:', error);
-      return cacheRef.current;
+async function fetchQuota(userId: string): Promise<CopyQuotaInfo | null> {
+  if (quotaRequest && quotaRequestUserId === userId) return quotaRequest;
+
+  quotaRequestUserId = userId;
+  quotaRequest = supabase.rpc('check_copy_quota').then(({ data, error }) => {
+    if (error || !data) {
+      if (error) console.error('check_copy_quota error:', error);
+      return cachedUserId === userId ? cachedQuota : null;
     }
+
     const info: CopyQuotaInfo = {
       allowed: data.allowed,
       used: data.used_count,
       limit: data.limit_val,
       tier_slug: data.tier_slug,
     };
-    cacheRef.current = info;
-    setQuotaInfo(info);
+    cachedUserId = userId;
+    cachedQuota = info;
+    cachedAt = Date.now();
+    return info;
+  }).finally(() => {
+    quotaRequest = null;
+    quotaRequestUserId = null;
+  });
+
+  return quotaRequest;
+}
+
+export function useCopyQuota() {
+  const { user } = useAuth();
+  const [quotaInfo, setQuotaInfo] = useState<CopyQuotaInfo | null>(
+    user?.id === cachedUserId ? cachedQuota : null
+  );
+  const [showLimitModal, setShowLimitModal] = useState(false);
+
+  const checkQuota = useCallback(async (force = false): Promise<CopyQuotaInfo | null> => {
+    if (!user) return null;
+    if (!force && user.id === cachedUserId && cachedQuota && Date.now() - cachedAt < QUOTA_CACHE_MS) {
+      setQuotaInfo(cachedQuota);
+      return cachedQuota;
+    }
+
+    const info = await fetchQuota(user.id);
+    if (info) setQuotaInfo(info);
     return info;
   }, [user]);
 
-  // Pre-warm the quota cache in the background so the first copy is instant too
   useEffect(() => {
     if (user) void checkQuota();
   }, [user, checkQuota]);
 
-  /** Synchronous check against the cached quota — true only when we KNOW the user is over. */
   const isBlockedCached = useCallback((): boolean => {
-    return !!cacheRef.current && !cacheRef.current.allowed;
-  }, []);
+    return user?.id === cachedUserId && cachedQuota !== null && !cachedQuota.allowed;
+  }, [user]);
 
-  /** Returns true if the copy should proceed, false if blocked (modal shown). */
   const canCopy = useCallback(async (): Promise<boolean> => {
     const info = await checkQuota(true);
-    if (!info) return true; // can't determine → allow (server enforces anyway)
+    if (!info) return true;
     if (!info.allowed) {
       setShowLimitModal(true);
       return false;

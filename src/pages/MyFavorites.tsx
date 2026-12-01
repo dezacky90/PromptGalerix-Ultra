@@ -146,16 +146,27 @@ export default function MyFavorites() {
           .eq('user_id', user.id)
           .order('created_at', { ascending: true }),
       ]);
+      if (savedRes.error || boardsRes.error) {
+        console.error('Error loading favorite data:', savedRes.error || boardsRes.error);
+        showToast(tr('Gagal memuatkan kegemaran'));
+        return;
+      }
+
       const saved = ((savedRes.data as unknown as SavedPrompt[]) || []).filter((sp) => sp.prompt);
       setSavedPrompts(saved);
       const bs = (boardsRes.data as Board[]) || [];
       setBoards(bs);
       if (bs.length) {
-        const { data } = await supabase
+        const itemsRes = await supabase
           .from('collection_items')
           .select('id, collection_id, prompt_id')
           .in('collection_id', bs.map((b) => b.id));
-        setItems((data as BoardItem[]) || []);
+        if (itemsRes.error) {
+          console.error('Error loading board items:', itemsRes.error);
+          showToast(tr('Gagal memuatkan kandungan board'));
+          return;
+        }
+        setItems((itemsRes.data as BoardItem[]) || []);
       }
     } catch (error) {
       console.error('Error loading favorites:', error);
@@ -171,7 +182,7 @@ export default function MyFavorites() {
       .from('saved_collections')
       .insert({ user_id: user.id, name: name.trim(), is_public: false })
       .select('id, name, is_public, created_at')
-      .single();
+      .maybeSingle();
     if (error || !data) { showToast(tr('Gagal cipta board')); return; }
     setBoards((prev) => [...prev, data as Board]);
     setCreating(false);
@@ -188,8 +199,8 @@ export default function MyFavorites() {
       .from('collection_items')
       .insert({ collection_id: boardId, prompt_id: promptId })
       .select('id, collection_id, prompt_id')
-      .single();
-    if (error) {
+      .maybeSingle();
+    if (error || !data) {
       setItems((prev) => prev.filter((i) => i.id !== temp.id));
       showToast(tr('Gagal simpan ke board'));
       return;
@@ -473,7 +484,7 @@ export default function MyFavorites() {
         {loading ? (
           <div className="columns-2 sm:columns-3 lg:columns-4 gap-3">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="break-inside-avoid mb-3 rounded-2xl bg-gray-200/70 animate-pulse" style={{ height: [220, 280, 180, 300][i % 4] }} />
+              <div key={i} className="break-inside-avoid mb-3 rounded-2xl bg-gray-200/70" style={{ height: [220, 280, 180, 300][i % 4] }} />
             ))}
           </div>
         ) : savedPrompts.length === 0 ? (
@@ -550,7 +561,7 @@ export default function MyFavorites() {
 
                   {/* Save to */}
                   <div
-                    className={`absolute top-2.5 right-2.5 transition-opacity duration-200 ${reveal}`}
+                    className="absolute top-2.5 right-2.5 z-10"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button

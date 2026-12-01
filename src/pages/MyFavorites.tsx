@@ -66,6 +66,41 @@ function BoardTile({
   );
 }
 
+function FavoriteImage({ src, alt, eager }: { src: string; alt: string; eager: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (imageRef.current?.complete && imageRef.current.naturalWidth > 0) setLoaded(true);
+  }, [src]);
+
+  return (
+    <div className="relative w-full overflow-hidden bg-gray-100">
+      <img
+        ref={imageRef}
+        src={src}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable={false}
+        className={`w-full h-auto block pointer-events-none transition-[filter,opacity,transform] duration-500 ease-out ${
+          loaded ? 'opacity-100 scale-100 favorite-image-reveal' : 'opacity-80 scale-[1.06] blur-xl'
+        }`}
+        onLoad={() => setLoaded(true)}
+        onError={(event) => {
+          event.currentTarget.style.display = 'none';
+          setLoaded(true);
+        }}
+      />
+      {!loaded && (
+        <div className="absolute inset-x-4 bottom-4 z-[2] h-1 overflow-hidden rounded-full bg-white/30">
+          <div className="loading-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-cyan-300 to-white" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MyFavorites() {
   const navigate = useNavigate();
   const { user, userTier } = useAuth();
@@ -573,7 +608,7 @@ export default function MyFavorites() {
                     aria-label={p.title}
                   >
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.title} loading={index < 8 ? 'eager' : 'lazy'} decoding="async" draggable={false} className="w-full h-auto block favorite-image-reveal" />
+                      <FavoriteImage src={p.image_url} alt={p.title} eager={index < 8} />
                     ) : (
                       <div className="aspect-[4/5] flex items-center justify-center p-4 text-sm text-gray-500 text-center">{p.title}</div>
                     )}

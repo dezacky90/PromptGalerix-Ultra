@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Outlet, useLocation } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { BottomNavBar } from './components/BottomNavBar';
 import { Home } from './pages/Home';
 import { Learning } from './pages/Learning';
@@ -33,6 +34,13 @@ function App() {
   const isLanding = !user && !authLoading && !isSubPage && activeTab === 'home';
   const hideChrome = isAuthPage || isLanding;
 
+  useEffect(() => {
+    const promptId = searchParams.get('prompt');
+    if (promptId) {
+      navigate(`/prompt/${promptId}`, { replace: true });
+    }
+  }, [searchParams, navigate]);
+
   // While the stored session is still restoring, keep the shell neutral so a
   // signed-in user never sees the guest sales page flash first.
   if (authLoading && !isSubPage && !isAuthPage) {
@@ -44,13 +52,6 @@ function App() {
       </div>
     );
   }
-
-  useEffect(() => {
-    const promptId = searchParams.get('prompt');
-    if (promptId) {
-      navigate(`/prompt/${promptId}`, { replace: true });
-    }
-  }, [searchParams, navigate]);
 
   const handleTabChange = (tab: TabType) => {
     if ((tab === 'profile' || tab === 'learning' || tab === 'events') && !user) {

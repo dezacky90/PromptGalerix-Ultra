@@ -99,7 +99,7 @@ function useColumnCount() {
 }
 
 export const Home = memo(function Home() {
-  const { user, userTier } = useAuth();
+  const { user, userTier, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const initialData = useRef(getInitialPrompts());
   const [allPrompts, setAllPrompts] = useState<Prompt[]>(initialData.current.prompts);
@@ -361,6 +361,19 @@ export const Home = memo(function Home() {
       return newSet;
     });
   }, []);
+
+  // Wait for the stored session to restore before deciding what to render.
+  // Without this, a signed-in user (fresh visit or new browser) briefly sees
+  // the guest sales page before the gallery appears.
+  if (authLoading) {
+    return (
+      <div className="min-h-full flex items-center justify-center">
+        <div className="w-11 h-11 rounded-xl bg-gray-900 flex items-center justify-center">
+          <Sparkles size={20} className="text-white" strokeWidth={2.5} />
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return <SalesLanding />;

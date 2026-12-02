@@ -22,7 +22,7 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const mainRef = useRef<HTMLElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
 
@@ -30,8 +30,20 @@ function App() {
   // Full-screen pages without the desktop sidebar
   const isAuthPage = /^\/(login|register)\/?$/.test(location.pathname);
   // Guests on Home see the full-width sales page
-  const isLanding = !user && !isSubPage && activeTab === 'home';
+  const isLanding = !user && !authLoading && !isSubPage && activeTab === 'home';
   const hideChrome = isAuthPage || isLanding;
+
+  // While the stored session is still restoring, keep the shell neutral so a
+  // signed-in user never sees the guest sales page flash first.
+  if (authLoading && !isSubPage && !isAuthPage) {
+    return (
+      <div className="h-screen overflow-hidden flex items-center justify-center !bg-gray-50">
+        <div className="w-11 h-11 rounded-xl bg-gray-900 flex items-center justify-center">
+          <Sparkles size={20} className="text-white" strokeWidth={2.5} />
+        </div>
+      </div>
+    );
+  }
 
   useEffect(() => {
     const promptId = searchParams.get('prompt');

@@ -62,13 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userTier, setUserTier] = useState<UserTier | null>(null);
   const [tokenBalance, setTokenBalance] = useState<TokenBalance | null>(null);
   const [loading, setLoading] = useState(true);
-  const sessionRequestRef = useRef(0);
+  const profileFetchesRef = useRef(new Map<string, Promise<void>>());
 
   useEffect(() => {
     let cancelled = false;
 
     async function restoreSession(nextSession: Session | null) {
-      const requestId = ++sessionRequestRef.current;
       setSession(nextSession);
 
       if (!nextSession?.user) {
@@ -81,21 +80,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Keep the authenticated user available immediately while profile data loads.
-      // This prevents a restored session from being treated as a guest.
+      // Show the authenticated app immediately; profile details continue loading in the background.
       setUser(nextSession.user);
-      setLoading(true);
-
-      await fetchProfile(nextSession.user.id, nextSession.user);
-      await checkAdminSession();
-
-      if (!cancelled && requestId === sessionRequestRef.current) {
-        setLoading(false);
-      }
+      setLoading(false);
+      void fetchProfile(nextSession.user.id, nextSession.user);
+      void checkAdminSession();
     }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      void restoreSession(nextSession);
+      void (async () => {
+        await restoreSession(nextSession);
+      })();
     });
 
     supabase.auth.getSession()
@@ -183,44 +178,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function fetchProfile(userId: string, authenticatedUser?: User) {
+    const existingFetch = profileFetchesRef.current.get(userId);
+    if (existingFetch) {
+      await existingFetch;
+      return;
+    }
+
+    const profileFetch = (async () => {
+      try {
+        const [profileResult, tierResult] = await Promise.all([
+          supabase
+            .from('user_profiles')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle(),
+          supabase.rpc('get_user_tier', { p_user_id: userId })
+        ]);
+
+        if (profileResult.error) {
+          console.error('Error fetching profile:', profileResult.error);
+          throw profileResult.error;
+        }
+
+        if (!profileResult.data) {
+          console.warn('No profile found for user, attempting to create one...');
+          await createProfileIfMissing(userId);
+          return;
+        }
+
+        setProfile(profileResult.data);
+        const currentUser = authenticatedUser || user;
+        if (currentUser?.id === userId) {
+          setUser(profileResult.data.status === 'approved' ? currentUser : null);
+        }
+
+        if (tierResult.data && tierResult.data.length > 0) {
+          setUserTier(tierResult.data[0]);
+        } else {
+          setUserTier(null);
+        }
+
+        await fetchTokenBalance(userId);
+      } catch (error) {
+        console.error('Error in fetchProfile:', error);
+      }
+    })();
+
+    profileFetchesRef.current.set(userId, profileFetch);
     try {
-      const [profileResult, tierResult] = await Promise.all([
-        supabase
-          .from('user_profiles')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle(),
-        supabase.rpc('get_user_tier', { p_user_id: userId })
-      ]);
-
-      if (profileResult.error) {
-        console.error('Error fetching profile:', profileResult.error);
-        throw profileResult.error;
-      }
-
-      if (!profileResult.data) {
-        console.warn('No profile found for user, attempting to create one...');
-        await createProfileIfMissing(userId);
-        return;
-      }
-
-      setProfile(profileResult.data);
-      const currentUser = authenticatedUser || user;
-      if (currentUser?.id === userId) {
-        setUser(profileResult.data.status === 'approved' ? currentUser : null);
-      }
-
-      if (tierResult.data && tierResult.data.length > 0) {
-        setUserTier(tierResult.data[0]);
-      } else {
-        setUserTier(null);
-      }
-
-      await fetchTokenBalance(userId);
-    } catch (error) {
-      console.error('Error in fetchProfile:', error);
+      await profileFetch;
     } finally {
-      setLoading(false);
+      profileFetchesRef.current.delete(userId);
     }
   }
 

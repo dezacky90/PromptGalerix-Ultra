@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { verifyAdminSession, AdminUser } from '../lib/adminAuth';
@@ -62,42 +62,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userTier, setUserTier] = useState<UserTier | null>(null);
   const [tokenBalance, setTokenBalance] = useState<TokenBalance | null>(null);
   const [loading, setLoading] = useState(true);
+  const sessionRequestRef = useRef(0);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-        checkAdminSession();
-      } else {
+    let cancelled = false;
+
+    async function restoreSession(nextSession: Session | null) {
+      const requestId = ++sessionRequestRef.current;
+      setSession(nextSession);
+
+      if (!nextSession?.user) {
+        setUser(null);
+        setProfile(null);
+        setAdminUser(null);
+        setUserTier(null);
+        setTokenBalance(null);
+        setLoading(false);
+        return;
+      }
+
+      // Keep the authenticated user available immediately while profile data loads.
+      // This prevents a restored session from being treated as a guest.
+      setUser(nextSession.user);
+      setLoading(true);
+
+      await fetchProfile(nextSession.user.id, nextSession.user);
+      await checkAdminSession();
+
+      if (!cancelled && requestId === sessionRequestRef.current) {
         setLoading(false);
       }
-    }).catch((error) => {
-      console.error('Unable to restore the current session:', error);
-      setSession(null);
-      setUser(null);
-      setLoading(false);
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      void restoreSession(nextSession);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      (async () => {
-        setSession(session);
-        setUser(null);
-        if (session?.user) {
-          await fetchProfile(session.user.id);
-          await checkAdminSession();
-        } else {
-          setProfile(null);
-          setAdminUser(null);
-          setUserTier(null);
-          setTokenBalance(null);
+    supabase.auth.getSession()
+      .then(({ data: { session: storedSession }, error }) => {
+        if (error) throw error;
+        void restoreSession(storedSession);
+      })
+      .catch((error) => {
+        console.error('Unable to restore the current session:', error);
+        if (!cancelled) {
+          setSession(null);
+          setUser(null);
           setLoading(false);
         }
-      })();
-    });
+      });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -164,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) await fetchTokenBalance(user.id);
   }
 
-  async function fetchProfile(userId: string) {
+  async function fetchProfile(userId: string, authenticatedUser?: User) {
     try {
       const [profileResult, tierResult] = await Promise.all([
         supabase
@@ -187,9 +205,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setProfile(profileResult.data);
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (currentSession?.user.id === userId) {
-        setUser(profileResult.data.status === 'approved' ? currentSession.user : null);
+      const currentUser = authenticatedUser || user;
+      if (currentUser?.id === userId) {
+        setUser(profileResult.data.status === 'approved' ? currentUser : null);
       }
 
       if (tierResult.data && tierResult.data.length > 0) {
